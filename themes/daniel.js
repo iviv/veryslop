@@ -659,7 +659,7 @@ function noteSecretKey(event) {
   if (settings.festive === "pixel") setTimeout(() => pixelSurprise(pick(["zombie", "wallbreak", "dance"]), "HI DANIEL!"), 150);
 }
 
-// More secret words, for block world only. Typing one plays its scene. If the exercise was asking for
+// More secret words for block world only. If the exercise was asking for
 // exactly those letters, it was just typing and nothing happens; otherwise the exercise starts over so
 // the letters don't count as typos.
 const funWords = {
@@ -687,7 +687,9 @@ function noteFunWord(event) {
     && round.characters.slice(round.position - word.length + 1, round.position + 1).toLowerCase() === word) return;
   event.preventDefault();
   if (round.endedAt === null && round.position + round.mistakes > 0) startRound(false);
-  const [scenes, cheer] = funWords[word];
+  const action = funWords[word];
+  if (typeof action === "function") return action();
+  const [scenes, cheer] = action;
   setTimeout(() => pixelSurprise(pick(scenes), cheer), 120);
 }
 
