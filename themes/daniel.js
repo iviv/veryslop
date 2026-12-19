@@ -30,6 +30,8 @@ Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick
 
 // The sheet made by make-cast.mjs has two poses per row, separated by one transparent unit.
 // Keep the same frame ids for walkers, finger checks and drifting doodles.
+const castSheet = "themes/daniel-cast.webp?v=202612191700";
+const castFrames = {};
 (() => {
   const rows = [
     ["ocelot", 19, 17], ["wolf", 19, 17], ["creeper", 11, 19],
@@ -42,13 +44,40 @@ Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick
     for (let i = 0; i < 2; i++) {
       const id = `${name}${i + 1}`;
       spriteSizes[id] = [width, height];
+      castFrames[id] = [i * column, y, width, height];
       frames += `<g id="p-${id}" clip-path="url(#cut-${name})"><use href="#p-cast" x="${-i * column}" y="${-y}"/></g>`;
     }
     y += height + 1;
   }
+  castFrames.sheet = [column * 2, y];
   document.querySelector(".pixel-doodles defs").insertAdjacentHTML("beforeend",
-    `<image id="p-cast" href="themes/daniel-cast.webp?v=202612191700" width="${column * 2}" height="${y}"/>${frames}`);
+    `<image id="p-cast" href="${castSheet}" width="${column * 2}" height="${y}"/>${frames}`);
 })();
+
+// One frame of a sprite. Most are a <use> of the vector art in the defs. A pose from the cast sheet gets its
+// own <image> in a nested <svg> that crops it, because a bitmap reached through <use> can be dropped for a
+// frame or two whenever the browser redraws it, and the walk cycle redraws it several times a second.
+function spriteFrame(id) {
+  const ns = "http://www.w3.org/2000/svg";
+  const cast = castFrames[id];
+  if (!cast) {
+    const use = document.createElementNS(ns, "use");
+    use.setAttribute("href", `#p-${id}`);
+    return use;
+  }
+  const [x, y, width, height] = cast;
+  const frame = document.createElementNS(ns, "svg");
+  frame.classList.add("cast-frame");
+  frame.setAttribute("width", width);
+  frame.setAttribute("height", height);
+  frame.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+  const image = document.createElementNS(ns, "image");
+  image.setAttribute("href", castSheet);
+  image.setAttribute("width", castFrames.sheet[0]);
+  image.setAttribute("height", castFrames.sheet[1]);
+  frame.append(image);
+  return frame;
+}
 
 const everydayScenes = ["zombie", "dragon", "treasure", "slime", "fireworks", "parade", "slimes",
   "wallbreak", "flyingpigs", "pigdisco", "dolphins", "pigtower", "dance", "pigriders"];
@@ -87,9 +116,8 @@ function pixelSprite(name, scale, frames) {
   svg.setAttribute("height", height * scale);
   svg.setAttribute("shape-rendering", "crispEdges");
   (frames ?? [name]).forEach((id, index) => {
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#p-${id}`);
-    if (frames) use.setAttribute("class", index ? "frame-b" : "frame-a");
+    const use = spriteFrame(id);
+    if (frames) use.classList.add(index ? "frame-b" : "frame-a");
     svg.append(use);
   });
   return svg;
@@ -179,8 +207,7 @@ function loopSprite(base, order, scale, step) {
   svg.classList.add("surprise-frames");
   svg.style.setProperty("--cycle", `${order.length * step}s`);
   order.forEach((frame, index) => {
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#p-${base}${frame}`);
+    const use = spriteFrame(`${base}${frame}`);
     use.style.setProperty("--at", `${-((order.length - index) % order.length) * step}s`);
     svg.append(use);
   });
