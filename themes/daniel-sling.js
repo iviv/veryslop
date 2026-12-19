@@ -21,6 +21,23 @@ addPixelSprite("glass", { k: "#7fb4c8", g: "#bfe8f5", G: "#ffffff" }, [
   "kggggggggGgk", "kgggggggGggk", "kggggggggggk", "kggggggggggk", "kggggggggggk", "kkkkkkkkkkkk"
 ], [[], []]);
 
+// Everyone in this scene says dumb things. The pig yells all the way across.
+const slingBefore = ["THIS ONE'S FOR ALL PIGS!", "I'VE ALWAYS WANTED TO FLY", "AIM FOR THE BIRDS!", "HOLD MY CARROT",
+  "I HAVE A PLAN. IT'S BAD.", "WHAT'S THE WORST THAT COULD HAPPEN?", "MOM SAID I COULD", "I DIDN'T STRETCH FIRST",
+  "IS THIS THE LINE FOR THE ROLLERCOASTER?", "TELL MY MUD I LOVE IT", "OK BUT WHO'S STEERING?", "I'M A BIRD NOW. TRUST ME."];
+const slingYells = ["LEEEEEROYYYYY!", "OINK-ABUNGAAAA!", "WHEEEEEEEE!", "YOLOOOOOO!", "I REGRET NOTHIIIIING!", "CANNONBAAAALL!",
+  "AAAAAAAAAAAA!", "GERONIMOOOOO!", "PIIIIG POWEEEER!", "I FORGOT MY SNAAACKS!", "MY FACE IS GOING VERY FAST!", "TO INFINITY AND OINK!",
+  "OINK OINK OIIIIINK!", "SORRY NOT SORRYYYY!"];
+const slingAfter = ["I MEANT TO DO THAT.", "TEN OUT OF TEN. WOULD FLY AGAIN.", "OINK. (THAT MEANS BULLSEYE)", "WHO NEEDS WINGS?",
+  "AGAIN! AGAIN!", "I CAN SEE SOUNDS", "WHICH WAY IS UP?", "I PLANNED THAT. ALL OF IT.", "MY CURLY TAIL IS STRAIGHT NOW",
+  "I'M OK! THE HOUSE ISN'T.", "DID I WIN?", "NAILED IT. FACE FIRST."];
+const slingSmug = ["NICE TRY, PIG!", "WE'RE SAFE IN HERE", "PIGS CAN'T FLY. EVERYONE KNOWS.", "TWEET TWEET, LOSER",
+  "OUR HOUSE IS PIG-PROOF", "I'M NOT SCARED. I'M A BIRD.", "IS THAT A FLYING HAM?", "LOL. LMAO EVEN.",
+  "WE HAVE GLASS. GLASS IS STRONG, RIGHT?", "BRB, EATING SEEDS"];
+const slingUpset = ["MY NEST!!!", "RUDE!", "I JUST CLEANED THAT!", "TWEET?! TWEET!!!", "CALL THE BIRD POLICE!", "THAT'S ILLEGAL!",
+  "WE HAD A 5-STAR REVIEW!", "THIS IS WHY WE CAN'T HAVE NICE NESTS", "I'M TELLING MY MOM", "PIGS CAN FLY?!",
+  "I'M MOVING TO A TREE", "CHIRP?! CHIRP!!!", "MY SEED COLLECTION!"];
+
 surpriseScenes.pigsling = () => {
   const floor = Math.round(innerHeight * .8), cell = 44, scale = cell / 12;
   const slingScale = 4, slingX = Math.round(innerWidth * .12);
@@ -39,14 +56,18 @@ surpriseScenes.pigsling = () => {
   const arc = element("div", "sling-arc"), drop = element("div", "sling-drop"), pull = element("div", "sling-pull");
   const spin = element("div", "sling-spin");
   spin.append(blockPig(pigScale, { walk: false, shades: chance(.5) }));
-  const before = element("span", "surprise-bubble wrap surprise-timed", pick(["THIS ONE'S FOR ALL PIGS!", "PIG POWER! FIRE!", "I'VE ALWAYS WANTED TO FLY", "AIM FOR THE BIRDS!"]));
+  const before = element("span", "surprise-bubble wrap surprise-timed", pick(slingBefore));
   before.style.cssText = `--say-at: .3s; --say-dur: 1.7s; --wrap: 200px`;
-  const after = element("span", "surprise-bubble wrap surprise-timed", pick(["I MEANT TO DO THAT.", "TEN OUT OF TEN. WOULD FLY AGAIN.", "OINK. (THAT MEANS BULLSEYE)", "WHO NEEDS WINGS?"]));
+  const after = element("span", "surprise-bubble wrap surprise-timed", pick(slingAfter));
   after.style.cssText = `--say-at: ${hit + 1.6}s; --say-dur: 3.6s; --wrap: 200px`;
   spin.prepend(before);
+  // The yell rides along with the pig but doesn't spin with it.
+  const yell = element("span", "surprise-bubble surprise-timed", pick(slingYells));
+  yell.style.cssText = `--say-at: ${launch}s; --say-dur: ${flight + .3}s`;
+  arc.append(yell);
   pull.append(spin);
   drop.append(pull);
-  arc.append(drop);
+  arc.prepend(drop);
   fly.append(arc, after);
   // The house: wooden posts, a stone floor, glass walls, a plank roof and a little brick top. Birds on every floor.
   const layout = [
@@ -63,8 +84,7 @@ surpriseScenes.pigsling = () => {
     block.append(pixelSprite(`${kind}1` in spriteSizes ? `${kind}1` : kind, scale));
     return block;
   });
-  const smug = ["NICE TRY, PIG!", "WE'RE SAFE IN HERE", "PIGS CAN'T FLY. EVERYONE KNOWS.", "TWEET TWEET, LOSER"];
-  const upset = ["MY NEST!!!", "RUDE!", "I JUST CLEANED THAT!", "TWEET?! TWEET!!!", "CALL THE BIRD POLICE!", "THAT'S ILLEGAL!"];
+  const smug = slingSmug, upset = slingUpset.slice();
   const birdSpots = [[1, 0], [1, 3], [1, 7]];
   const birds = birdSpots.map(([col, row], index) => {
     const bird = element("div", "sling-bird");
