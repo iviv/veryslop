@@ -146,3 +146,7 @@ villagerBanter.forEach((line) => typoVisitors.push(["villager", line]));
 villagerCheers.forEach((line) => finishCheers.push(["villager", line]));
 steveBanter.forEach((line) => typoVisitors.push(["steve", line]));
 steveCheers.forEach((line) => finishCheers.push(["steve", line]));
+
+// The wolves (daniel-wolves.js).
+wolfBanter.forEach((line) => typoVisitors.push(["wolf", line]));
+wolfCheers.forEach((line) => finishCheers.push(["wolf", line]));

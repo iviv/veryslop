@@ -1,7 +1,7 @@
 "use strict";
 
 // Block world's villagers, who talk like very important professors, and Steve, a fan cameo, who makes fun of
-// them. Their scene, the secret words VILLAGER, TRADE and STEVE, and their lines. Loads after daniel-ender.js
+// them (and sometimes comes by on his own). Their scenes, the secret words VILLAGER, TRADE and STEVE, and their lines. Loads after daniel-ender.js
 // (addPixelSprite) and before daniel-banter.js.
 
 addPixelSprite("steve", { h: "#4a2f1a", s: "#c7956b", S: "#a8744f", w: "#ffffff", i: "#4b3fa8", c: "#2fb5b5", C: "#1f8f8f", p: "#3a3fa8", P: "#272b7a", b: "#5a5a5a" }, [
@@ -39,10 +39,35 @@ surpriseScenes.villagertalk = () => {
     surpriseRunner(steve, { top: `calc(80vh - ${Math.round(spriteSizes.steve1[1] * 4)}px)`, dur: 9, delay: 2.2, leftward: true })
   ];
 };
-everydayScenes.push("villagertalk");
+// Sometimes Steve comes by on his own, with a pickaxe, and the sky rains loot.
+surpriseScenes.stevesolo = () => {
+  const say = (text, at) => {
+    const bubble = element("span", "surprise-bubble wrap surprise-timed", text);
+    bubble.style.cssText = `--say-at: ${at}s; --say-dur: 2.4s; --wrap: 230px`;
+    return bubble;
+  };
+  const steve = element("div", "surprise-props");
+  const pick1 = pick([
+    ["FLAWLESS? NO WAY. THAT'S MY LINE.", "OK, I'M CRAFTING YOU A DIAMOND KEYBOARD."],
+    ["SPEEDRUN STRATS, I SEE.", "HERE, TAKE SOME LOOT. YOU EARNED IT."],
+    ["WHO'S TYPING THIS FAST? OH. YOU.", "THAT'S A WHOLE STACK OF XP, BRO."],
+    ["NO VILLAGERS TODAY. JUST ME. NICE.", "MINING YOU SOME DIAMONDS. ONE SEC."],
+    ["I CAME TO MINE. STAYED FOR THE TYPING.", "DIAMONDS! (DON'T TELL THE VILLAGERS)"]
+  ]);
+  steve.append(say(pick1[0], .5), say(pick1[1], 3.4), walker("steve", 4.4, ".3s"));
+  const tool = element("div", "surprise-prop");
+  tool.style.cssText = `left: ${Math.round(9 * 4.4)}px; top: ${Math.round(8 * 4.4)}px`;
+  tool.append(pixelSprite("pickaxe", 2.6));
+  steve.append(tool);
+  return [
+    surpriseRunner(steve, { top: `calc(80vh - ${Math.round(spriteSizes.steve1[1] * 4.4)}px)`, dur: 8.5 }),
+    ...Array.from({ length: 9 }, (_, index) => fallingLoot(`${12 + index * 9}vw`, 3.6 + index * .3, 2.6, 0, pick(["gem", "gem", "emerald", "xp", "coin"])))
+  ];
+};
+everydayScenes.push("villagertalk", "stevesolo");
 funWords.villager = [["villagertalk"], "HRRM. INDEED."];
 funWords.trade = [["villagertalk"], "TRADE OFFER!"];
-funWords.steve = [["villagertalk"], "STEVE IS HERE!"];
+funWords.steve = [["stevesolo", "stevesolo", "villagertalk"], "STEVE IS HERE!"];
 secretCheers.push("HRRM. MAGNIFICENT.", "STEVE APPROVES!");
 
 fingerCast.steve = () => walker("steve", 3.6, ".3s");
