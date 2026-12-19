@@ -32,6 +32,18 @@ function newKeysUnit(keys) {
     const same = [...(left.has(key) ? "fds" : "jkl")].filter((partner) => partner !== home).slice(0, 2);
     const other = [...(left.has(key) ? "jk" : "fd")];
     const previous = keys[index - 1]?.[0];
+    // A home key needs no reach: find it, then pair it with the home keys taught before it, then words.
+    if (home === key) {
+      const known = keys.slice(0, index).map(([before]) => before);
+      const steps = [
+        { title: `Find ${name}`, prompt: `${key} ${key} ${key} ${key}`, gate: true },
+        ...(known.length ? [{ title: `${capital(name)} with the keys so far`, prompt: known.map((before) => `${before}${key} ${key}${before}`).join(" ") }] : []),
+        ...(words ? [{ title: `${capital(name)} in words`, prompt: words }] : [])
+      ];
+      refs[key] = steps.map((_, step) => `letters-${drills.length + step + 1}`);
+      drills.push(...steps);
+      return;
+    }
     const steps = [
       // Find and reach are where the key is learned, so they ask for a clean run (see `gate`).
       { title: `Find ${name}`, prompt: `${key} ${key} ${key} ${key}`, gate: true },
@@ -39,7 +51,8 @@ function newKeysUnit(keys) {
       { title: `${capital(name)} with home keys`, prompt: [...same, ...other].map((partner) => `${partner}${key} ${key}${partner}`).join(" ") },
       { title: `${capital(name)} in pairs and words`, prompt: words }
     ];
-    if (previous) {
+    // Mixed with the reach learned just before; the first reach follows a home key, which needs no mix.
+    if (previous && homeKeyOf[previous] !== previous) {
       steps.push({ title: `${capital(label(previous))} and ${name} together`, prompt: `${reach(previous)} ${reach(key)} ${previous}${key} ${key}${previous}` });
     }
     refs[key] = steps.map((_, step) => `letters-${drills.length + step + 1}`);
@@ -250,7 +263,11 @@ function numberRowCourse() {
 }
 
 function homeRowCourse() {
-  const letters = newKeysUnit([["g", "ga ag gl lg gal gas lag jag"], ["h", "ha ah sh hs has had ash dash half"]]);
+  // The eight home keys come in mirror pairs from the index fingers out, then the G and H reaches.
+  const letters = newKeysUnit([
+    ["f"], ["j"], ["d"], ["k"], ["s"], ["l"], ["a", "a as ad dad sad lad ask all fall"], [";", "a; ;a as; lad; all; ask; dad;"],
+    ["g", "ga ag gl lg gal gas lag jag"], ["h", "ha ah sh hs has had ash dash half"]
+  ]);
   return {
     id: "home", name: "Home row",
     text: { name: "Home-row words", short: "Words", kind: "words", list: homeWords },
@@ -295,7 +312,9 @@ function homeRowCourse() {
     ],
     // Words arrive as soon as the keys allow, and doubled words (rhythm) run through the word lessons.
     lessons: [
-      courseLesson("keys", "Find the home keys", ["keys-1", "keys-2", "keys-3", "keys-4", "words-27", "words-28", "keys-16"]),
+      // One home key at a time, a ladder each; the checkpoint still draws on the original drills.
+      courseLesson("keys", "Find the home keys", [...letters.ladders("f", "j", "d", "k", "s", "l", "a", ";"), "words-27", "words-28", "keys-16"],
+        ["keys-1", "keys-2", "keys-3", "keys-4", "words-27", "words-28", "keys-16"]),
       // G and H each get their own ladder; the checkpoint still draws on the original drills.
       courseLesson("reach", "Reach for G and H", [...letters.ladders("g", "h"), "words-30", "words-31", "keys-10", "keys-11"],
         ["keys-5", "keys-6", "keys-7", "words-30", "words-31", "keys-10", "keys-11"]),
