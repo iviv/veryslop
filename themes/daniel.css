@@ -465,3 +465,30 @@
 @keyframes finger-check-out { from { transform: translateY(0); } to { transform: translateY(130%); } }
 @keyframes finger-check-pop { 0% { opacity: 0; scale: .3; } 70% { opacity: 1; scale: 1.08; } 100% { opacity: 1; scale: 1; } }
 @keyframes finger-check-blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+
+/* Pig slingshot (daniel-sling.js): pulled back, an arc through the air with a spin, a hit, then a drop into the rubble. */
+.sling-fly { animation: sling-x var(--flight) linear var(--launch) both; }
+.sling-arc { animation: sling-arc var(--flight) var(--launch) both; }
+.sling-drop { animation: sling-drop .7s cubic-bezier(.5, 0, 1, .5) var(--hit) both; }
+.sling-pull { animation: sling-pull 1.4s ease-in-out .5s both; }
+.sling-spin { position: relative; animation: sling-spin var(--flight) steps(16) var(--launch) both; }
+.sling-fly > .surprise-bubble { top: calc(var(--drop) + var(--fall)); bottom: auto; translate: -50% -120%; }
+.sling-bird { animation: sling-flee 2.6s ease-in var(--flee-at) both; }
+@keyframes sling-x { from { transform: translateX(0); } to { transform: translateX(var(--dx)); } }
+@keyframes sling-arc {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .75, .45, 1); }
+  50% { transform: translateY(var(--peak)); animation-timing-function: cubic-bezier(.55, 0, .8, .25); }
+  100% { transform: translateY(var(--drop)); }
+}
+@keyframes sling-drop { from { transform: translateY(0); } to { transform: translateY(var(--fall)); } }
+@keyframes sling-pull {
+  0% { transform: translate(0, 0); }
+  80% { transform: translate(-34px, 10px); }
+  92% { transform: translate(-30px, 8px); }
+  100% { transform: translate(-30px, 8px); }
+}
+@keyframes sling-spin { from { rotate: 0deg; } to { rotate: 540deg; } }
+@keyframes sling-flee {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--fx), var(--fy)); }
+}
