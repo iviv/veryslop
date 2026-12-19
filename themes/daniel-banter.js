@@ -140,3 +140,9 @@ creeperBanter.forEach((line) => typoVisitors.push(["creeper", line]));
 creeperCheers.forEach((line) => finishCheers.push(["creeper", line]));
 ocelotBanter.forEach((line) => typoVisitors.push(["ocelot", line]));
 ocelotCheers.forEach((line) => finishCheers.push(["ocelot", line]));
+
+// The villagers and Steve (daniel-villagers.js).
+villagerBanter.forEach((line) => typoVisitors.push(["villager", line]));
+villagerCheers.forEach((line) => finishCheers.push(["villager", line]));
+steveBanter.forEach((line) => typoVisitors.push(["steve", line]));
+steveCheers.forEach((line) => finishCheers.push(["steve", line]));
