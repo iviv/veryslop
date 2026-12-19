@@ -1,13 +1,16 @@
 "use strict";
 
-// Block world's wallpapers: ten painted scenes behind everything, one at a time. Every few minutes the next one
-// fades in over the last. The pictures are small pixel art (themes/wallpapers, made by make-walls.py) scaled up
+// Block world's wallpapers: thirty painted scenes (ten landscapes, twenty famous places) behind everything, one at a time. Every few minutes the next one
+// fades in over the last. The pictures are small pixel art (themes/wallpapers, made by make-walls.py and make-landmarks.py) scaled up
 // whole. The night and cave ones are marked dark so dark mode doesn't dim them further.
 (() => {
   const layers = [...document.querySelectorAll(".pixel-wall")];
   if (layers.length < 2) return;
-  const walls = ["day", "winter", "morning", "cave", "forest", "beach", "desert", "sunset", "night", "cherry"];
-  const dark = new Set(["cave", "night"]);
+  const walls = ["day", "winter", "morning", "cave", "forest", "beach", "desert", "sunset", "night", "cherry",
+    // Famous places (make-landmarks.py)
+    "eiffel", "towerbridge", "kremlin", "fuji", "bigben", "liberty", "giza", "taj", "colosseum", "pisa", "greatwall",
+    "sydney", "goldengate", "rio", "machu", "stonehenge", "moai", "parthenon", "empire", "angkor"];
+  const dark = new Set(["cave", "night", "empire"]);
   const every = 3 * 60 * 1000;
   const order = walls.slice();
   for (let i = order.length - 1; i > 0; i--) {
@@ -15,7 +18,7 @@
     [order[i], order[j]] = [order[j], order[i]];
   }
   let index = 0, front = 0;
-  const url = (name) => new URL(`themes/wallpapers/${name}.png?v=202612191000`, document.baseURI).href;
+  const url = (name) => new URL(`themes/wallpapers/${name}.png?v=202612191500`, document.baseURI).href;
 
   function paint(layer, name) {
     layer.style.setProperty("--wall", `url("${url(name)}")`);
