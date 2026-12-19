@@ -1,6 +1,7 @@
 "use strict";
 
-// Block world (Daniel's theme) backdrop: sky, sun, clouds, hills, ground with lava pools, and the doodles that drift
+// Block world (Daniel's theme) backdrop: a painted wallpaper that changes every few minutes
+// (daniel-walls.js), the ground with lava pools, and the doodles that drift
 // and bump into each other (daniel-drift.js). The page includes this script inside
 // .festive-layer; it puts the scene in its own place and removes itself, so the page ends up as if the
 // markup were written there. Colors and motion are in the matching .css file.
@@ -8,10 +9,8 @@
   const script = document.currentScript;
   script.insertAdjacentHTML("beforebegin", `
     <div class="festive-scene" data-scene="pixel">
-      <div class="pixel-sun"></div>
-      <div class="pixel-clouds"></div>
-      <div class="pixel-hills far"></div>
-      <div class="pixel-hills near"></div>
+      <div class="pixel-wall"></div>
+      <div class="pixel-wall"></div>
       <svg class="festive-doodles pixel-doodles" shape-rendering="crispEdges">
         <defs>
           <g id="p-grass"><path fill="#6cc644" d="M0 0h12v1h-12zM0 1h1v1h-1zM2 1h4v1h-4zM7 1h3v1h-3zM11 1h1v1h-1zM0 2h3v1h-3zM4 2h8v1h-8zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1z"/><path fill="#3f8f22" d="M1 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1z"/><path fill="#9b6b43" d="M0 3h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM0 4h4v1h-4zM5 4h3v1h-3zM9 4h3v1h-3zM0 5h1v1h-1zM2 5h9v1h-9zM0 6h4v1h-4zM5 6h4v1h-4zM10 6h2v1h-2zM0 7h7v1h-7zM8 7h4v1h-4zM0 8h1v1h-1zM2 8h8v1h-8zM11 8h1v1h-1zM0 9h4v1h-4zM5 9h7v1h-7zM0 10h7v1h-7zM8 10h4v1h-4zM1 11h2v1h-2zM4 11h6v1h-6zM11 11h1v1h-1z"/><path fill="#6e4a2c" d="M1 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM9 6h1v1h-1zM7 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM7 10h1v1h-1zM0 11h1v1h-1zM3 11h1v1h-1zM10 11h1v1h-1z"/></g>
