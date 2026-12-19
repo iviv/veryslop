@@ -1,15 +1,7 @@
 "use strict";
 
-// Block world's Ocelots, a fan cameo: very smart cats in glasses, full of facts. Their sprite, their scenes, the
-// secret words OCELOT, SMART and GENIUS and their lines. Loads after daniel-ender.js (addPixelSprite) and before daniel-banter.js.
-
-addPixelSprite("ocelot", { k: "#1e1e1e", y: "#e8b84a", s: "#7a5418", w: "#ffffff", G: "#9fd8ff" }, [
-  "............kk.kk.", "...........kyykyyk", "...........kyyyyyk", "..........kGGkGGyk", "..........kGkkGkyk", ".kk.......kyyyywyk",
-  "kyyk......kyyykkk", "kyk.kkkkkkkyyyyk", ".kykyyysyyyysyyk", "..kyyyyyysyyyyyk", "..kysyyyyyysyyyk", "..kyyyyyyyyyyyyk", "..kkkkkkkkkkkkkk"
-], [
-  ["..kyk.......kyk", "..kyk.......kyk", "..kkk.......kkk"],
-  ["...kyk.....kyk", "...kyk.....kyk", "...kkk.....kkk"]
-]);
+// Block world's Ocelots, a fan cameo: very smart cats in glasses, full of facts. Their scenes, the
+// secret words OCELOT, SMART and GENIUS and their lines. Loads after daniel.js and before daniel-banter.js.
 
 // The Ocelot strolls along the bottom, pushes up its glasses and shares some facts.
 surpriseScenes.ocelotfacts = () => {

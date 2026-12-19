@@ -1,15 +1,7 @@
 "use strict";
 
-// Block world's Creeper, a fan cameo: very, very sad. Its sprite, its scene, the secret word CREEPER and its
-// lines. Loads after daniel-ender.js (addPixelSprite) and before daniel-banter.js.
-
-addPixelSprite("creeper", { k: "#1e1e1e", g: "#5fb83a", G: "#3f8a26", d: "#8fd46a", b: "#8fd3ff" }, [
-  "kkkkkkkkkk", "kgGgdgGggk", "kGggggdggk", "kgkkggkkgk", "kgkkggkkGk", "kdbggggggk", "kgbgkkgGgk", "kggkkkkggk", "kggkggkgdk", "kkkkkkkkkk",
-  "..kgGdgk", "..kgggGk", "..kdgggk", "..kgGggk", "..kggdgk", "..kGgggk"
-], [
-  [".kgGkkGgk", ".kggk.kggk", ".kkkk.kkkk"],
-  ["..kgGgGgk", "..kggkggk", "..kkkkkkk"]
-]);
+// Block world's Creeper, a fan cameo: very, very sad. Its scene, the secret word CREEPER and its
+// lines. Loads after daniel.js and before daniel-banter.js.
 
 // The Creeper shuffles across, tries to explode, and can't even do that.
 surpriseScenes.creepersigh = () => {

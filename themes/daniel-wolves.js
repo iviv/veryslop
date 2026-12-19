@@ -1,15 +1,7 @@
 "use strict";
 
 // Block world's wolves, a fan cameo: very cute, very good dogs. A wolf and her pups, the secret words WOLF and PUPPY,
-// and their lines. Loads after daniel-ender.js (addPixelSprite) and before daniel-banter.js.
-
-addPixelSprite("wolf", { k: "#1e1e1e", w: "#f2f2f2", l: "#cfcfcf", r: "#e23b3b", p: "#ff9fb0", n: "#2b2b2b" }, [
-  ".............kk.kk.", "............kwwkwwk", "............kwwwwwk", "...........kwwwkwwkk", "k..........kwwwwwwnk",
-  "kwk.........kwwwpkk", ".kwk..kkkkkkrrrrrk", "..kwkkwwwwwwwwwwk", "...kwwwwwwwwwwwlk", "...kwwwwwwwwwwwlk", "...kllllllllllllk", "...kkkkkkkkkkkkkk"
-], [
-  ["...kwk.....kwk", "...kwk.....kwk", "...kkk.....kkk"],
-  ["....kwk...kwk", "....kwk...kwk", "....kkk...kkk"]
-]);
+// and their lines. Loads after daniel.js and before daniel-banter.js.
 
 // A wolf trots by with her pups, and hearts fall everywhere.
 surpriseScenes.wolfpups = () => {
