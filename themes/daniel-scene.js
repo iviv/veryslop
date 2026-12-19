@@ -1,12 +1,17 @@
 "use strict";
 
-// Block world (Daniel's theme) backdrop: the doodle wallpaper and drifting pieces. The page includes this script inside
+// Block world (Daniel's theme) backdrop: sky, sun, clouds, hills, ground with lava pools, and the doodles that drift
+// and bump into each other (daniel-drift.js). The page includes this script inside
 // .festive-layer; it puts the scene in its own place and removes itself, so the page ends up as if the
 // markup were written there. Colors and motion are in the matching .css file.
 (() => {
   const script = document.currentScript;
   script.insertAdjacentHTML("beforebegin", `
     <div class="festive-scene" data-scene="pixel">
+      <div class="pixel-sun"></div>
+      <div class="pixel-clouds"></div>
+      <div class="pixel-hills far"></div>
+      <div class="pixel-hills near"></div>
       <svg class="festive-doodles pixel-doodles" shape-rendering="crispEdges">
         <defs>
           <g id="p-grass"><path fill="#6cc644" d="M0 0h12v1h-12zM0 1h1v1h-1zM2 1h4v1h-4zM7 1h3v1h-3zM11 1h1v1h-1zM0 2h3v1h-3zM4 2h8v1h-8zM1 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1z"/><path fill="#3f8f22" d="M1 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1z"/><path fill="#9b6b43" d="M0 3h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM0 4h4v1h-4zM5 4h3v1h-3zM9 4h3v1h-3zM0 5h1v1h-1zM2 5h9v1h-9zM0 6h4v1h-4zM5 6h4v1h-4zM10 6h2v1h-2zM0 7h7v1h-7zM8 7h4v1h-4zM0 8h1v1h-1zM2 8h8v1h-8zM11 8h1v1h-1zM0 9h4v1h-4zM5 9h7v1h-7zM0 10h7v1h-7zM8 10h4v1h-4zM1 11h2v1h-2zM4 11h6v1h-6zM11 11h1v1h-1z"/><path fill="#6e4a2c" d="M1 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM9 6h1v1h-1zM7 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM7 10h1v1h-1zM0 11h1v1h-1zM3 11h1v1h-1zM10 11h1v1h-1z"/></g>
@@ -77,246 +82,12 @@
           <g id="ps-0"><rect width="123" height="30" fill="#8a6236"/><rect x="3" y="3" width="117" height="24" fill="#c99a5b"/><rect x="3" y="14" width="117" height="2" fill="#b48448"/><text x="61.5" y="20.5" text-anchor="middle" class="pixel-sign-text">LEVEL UP!</text></g>
           <g id="ps-1"><rect width="90" height="30" fill="#8a6236"/><rect x="3" y="3" width="84" height="24" fill="#c99a5b"/><rect x="3" y="14" width="84" height="2" fill="#b48448"/><text x="45" y="20.5" text-anchor="middle" class="pixel-sign-text">+10 XP</text></g>
           <g id="ps-2"><rect width="64" height="30" fill="#8a6236"/><rect x="3" y="3" width="58" height="24" fill="#c99a5b"/><rect x="3" y="14" width="58" height="2" fill="#b48448"/><text x="32" y="20.5" text-anchor="middle" class="pixel-sign-text">GG!</text></g>
-          <pattern id="pixel-tile" width="960" height="960" patternUnits="userSpaceOnUse">
-            <use href="#ps-0" transform="translate(429 -38) scale(1)"/>
-            <use href="#ps-0" transform="translate(429 922) scale(1)"/>
-            <use href="#ps-1" transform="translate(126 224) scale(1)"/>
-            <use href="#ps-2" transform="translate(608 528) scale(1)"/>
-            <use href="#p-coin" transform="translate(6 483) scale(6)"/>
-            <use href="#p-gem" transform="translate(595 -52) scale(5)"/>
-            <use href="#p-gem" transform="translate(595 908) scale(5)"/>
-            <use href="#p-grass" transform="translate(461 710) scale(5)"/>
-            <use href="#p-chest" transform="translate(171 389) scale(5)"/>
-            <use href="#p-emerald" transform="translate(566 67) scale(5)"/>
-            <use href="#p-slime" transform="translate(844 756) scale(4)"/>
-            <use href="#p-flower" transform="translate(129 635) scale(5)"/>
-            <use href="#p-diamondore" transform="translate(368 604) scale(5)"/>
-            <use href="#p-grass" transform="translate(838 49) scale(4)"/>
-            <use href="#p-bucket" transform="translate(807 476) scale(4)"/>
-            <use href="#p-lava" transform="translate(545 497) scale(4)"/>
-            <use href="#p-heart" transform="translate(583 623) scale(5)"/>
-            <use href="#p-apple" transform="translate(724 47) scale(5)"/>
-            <use href="#p-dolphin" transform="translate(524 186) scale(3)"/>
-            <use href="#p-cake" transform="translate(536 829) scale(5)"/>
-            <use href="#p-bomb" transform="translate(842 572) scale(4)"/>
-            <use href="#p-sword" transform="translate(752 590) scale(5)"/>
-            <use href="#p-chick" transform="translate(145 513) scale(4)"/>
-            <use href="#p-sword" transform="translate(76 828) scale(5)"/>
-            <use href="#p-pig" transform="translate(268 874) scale(4)"/>
-            <use href="#p-pig" transform="translate(367 268) scale(4)"/>
-            <use href="#p-diamondore" transform="translate(319 76) scale(5)"/>
-            <use href="#p-stonepick" transform="translate(317 716) scale(5)"/>
-            <use href="#p-heart" transform="translate(83 86) scale(5)"/>
-            <use href="#p-lava" transform="translate(187 830) scale(5)"/>
-            <use href="#p-fish" transform="translate(-40 404) scale(5)"/>
-            <use href="#p-fish" transform="translate(920 404) scale(5)"/>
-            <use href="#p-bucket" transform="translate(290 267) scale(4)"/>
-            <use href="#p-emerald" transform="translate(298 576) scale(5)"/>
-            <use href="#p-potion" transform="translate(264 355) scale(4)"/>
-            <use href="#p-cookie" transform="translate(-20 893) scale(6)"/>
-            <use href="#p-cookie" transform="translate(940 893) scale(6)"/>
-            <use href="#p-emeraldore" transform="translate(154 730) scale(5)"/>
-            <use href="#p-torch" transform="translate(890 639) scale(4)"/>
-            <use href="#p-heart" transform="translate(748 256) scale(6)"/>
-            <use href="#p-gem" transform="translate(770 339) scale(4)"/>
-            <use href="#p-goldore" transform="translate(4 725) scale(4)"/>
-            <use href="#p-torch" transform="translate(438 83) scale(4)"/>
-            <use href="#p-mushroom" transform="translate(440 356) scale(4)"/>
-            <use href="#p-pickaxe" transform="translate(-61 0) scale(5)"/>
-            <use href="#p-pickaxe" transform="translate(-61 960) scale(5)"/>
-            <use href="#p-pickaxe" transform="translate(899 0) scale(5)"/>
-            <use href="#p-pickaxe" transform="translate(899 960) scale(5)"/>
-            <use href="#p-flower" transform="translate(1 188) scale(5)"/>
-            <use href="#p-blockpig1" transform="translate(662 690) scale(3)"/>
-            <use href="#p-redore" transform="translate(232 487) scale(4)"/>
-            <use href="#p-pickaxe" transform="translate(29 242) scale(5)"/>
-            <use href="#p-coin" transform="translate(688 158) scale(5)"/>
-            <use href="#p-gem" transform="translate(181 612) scale(4)"/>
-            <use href="#p-emeraldore" transform="translate(555 295) scale(5)"/>
-            <use href="#p-goldore" transform="translate(-30 111) scale(4)"/>
-            <use href="#p-goldore" transform="translate(930 111) scale(4)"/>
-            <use href="#p-chick" transform="translate(397 819) scale(5)"/>
-            <use href="#p-slime" transform="translate(255 758) scale(4)"/>
-            <use href="#p-grass" transform="translate(669 413) scale(4)"/>
-            <use href="#p-torch" transform="translate(63 319) scale(5)"/>
-            <use href="#p-apple" transform="translate(519 572) scale(5)"/>
-            <use href="#p-bomb" transform="translate(310 427) scale(4)"/>
-            <use href="#p-grass" transform="translate(37 649) scale(4)"/>
-            <use href="#p-star" transform="translate(432 436) scale(6)"/>
-            <use href="#p-mushroom" transform="translate(356 -11) scale(5)"/>
-            <use href="#p-mushroom" transform="translate(356 949) scale(5)"/>
-            <use href="#p-potion" transform="translate(168 63) scale(5)"/>
-            <use href="#p-bread" transform="translate(155 312) scale(4)"/>
-            <use href="#p-lava" transform="translate(908 555) scale(4)"/>
-            <use href="#p-carrot" transform="translate(773 774) scale(5)"/>
-            <use href="#p-star" transform="translate(853 151) scale(6)"/>
-            <use href="#p-lava" transform="translate(815 218) scale(4)"/>
-            <use href="#p-chest" transform="translate(748 518) scale(4)"/>
-            <use href="#p-coin" transform="translate(355 197) scale(6)"/>
-            <use href="#p-gem" transform="translate(784 685) scale(5)"/>
-            <use href="#p-grass" transform="translate(443 153) scale(5)"/>
-            <use href="#p-chest" transform="translate(521 437) scale(4)"/>
-            <use href="#p-emerald" transform="translate(-34 308) scale(6)"/>
-            <use href="#p-emerald" transform="translate(926 308) scale(6)"/>
-            <use href="#p-slime" transform="translate(375 396) scale(4)"/>
-            <use href="#p-flower" transform="translate(838 836) scale(5)"/>
-            <use href="#p-diamondore" transform="translate(746 -36) scale(4)"/>
-            <use href="#p-diamondore" transform="translate(746 924) scale(4)"/>
-            <use href="#p-grass" transform="translate(197 -58) scale(5)"/>
-            <use href="#p-grass" transform="translate(197 902) scale(5)"/>
-            <use href="#p-bucket" transform="translate(898 205) scale(4)"/>
-            <use href="#p-lava" transform="translate(675 -23) scale(5)"/>
-            <use href="#p-lava" transform="translate(675 937) scale(5)"/>
-            <use href="#p-heart" transform="translate(899 463) scale(6)"/>
-            <use href="#p-apple" transform="translate(280 -22) scale(4)"/>
-            <use href="#p-apple" transform="translate(280 938) scale(4)"/>
-            <use href="#p-dolphin" transform="translate(87 -7) scale(3)"/>
-            <use href="#p-dolphin" transform="translate(87 953) scale(3)"/>
-            <use href="#p-cake" transform="translate(442 536) scale(5)"/>
-            <use href="#p-bomb" transform="translate(340 865) scale(4)"/>
-            <use href="#p-sword" transform="translate(835 293) scale(4)"/>
-            <use href="#p-chick" transform="translate(653 98) scale(4)"/>
-            <use href="#p-sword" transform="translate(263 145) scale(4)"/>
-            <use href="#p-pig" transform="translate(639 229) scale(4)"/>
-            <use href="#p-pig" transform="translate(339 513) scale(4)"/>
-            <use href="#p-diamondore" transform="translate(49 417) scale(4)"/>
-            <use href="#p-stonepick" transform="translate(690 827) scale(5)"/>
-            <use href="#p-heart" transform="translate(83 707) scale(6)"/>
-            <use href="#p-lava" transform="translate(483 256) scale(4)"/>
-            <use href="#p-fish" transform="translate(253 654) scale(4)"/>
-            <use href="#p-bucket" transform="translate(580 737) scale(5)"/>
-            <use href="#p-emerald" transform="translate(635 587) scale(5)"/>
-            <use href="#p-potion" transform="translate(-38 789) scale(5)"/>
-            <use href="#p-potion" transform="translate(922 789) scale(5)"/>
-            <use href="#p-cookie" transform="translate(772 168) scale(5)"/>
-            <use href="#p-emeraldore" transform="translate(404 670) scale(4)"/>
-            <use href="#p-torch" transform="translate(514 359) scale(5)"/>
-            <use href="#p-heart" transform="translate(817 -25) scale(6)"/>
-            <use href="#p-heart" transform="translate(817 935) scale(6)"/>
-            <use href="#p-gem" transform="translate(325 333) scale(4)"/>
-            <use href="#p-goldore" transform="translate(642 316) scale(5)"/>
-            <use href="#p-torch" transform="translate(494 786) scale(4)"/>
-            <use href="#p-mushroom" transform="translate(137 450) scale(4)"/>
-            <use href="#p-pickaxe" transform="translate(34 545) scale(5)"/>
-            <use href="#p-flower" transform="translate(589 437) scale(5)"/>
-            <use href="#pf-2" transform="translate(88 212) scale(4)"/>
-            <use href="#pf-1" transform="translate(496 76) scale(4)"/>
-            <use href="#pf-2" transform="translate(420 491) scale(2)"/>
-            <use href="#pf-2" transform="translate(633 28) scale(3)"/>
-            <use href="#pf-2" transform="translate(636 818) scale(4)"/>
-            <use href="#pf-2" transform="translate(877 731) scale(3)"/>
-            <use href="#pf-2" transform="translate(409 360) scale(3)"/>
-            <use href="#pf-1" transform="translate(239 57) scale(3)"/>
-            <use href="#pf-2" transform="translate(868 415) scale(2)"/>
-            <use href="#pf-1" transform="translate(732 906) scale(3)"/>
-            <use href="#pf-1" transform="translate(894 344) scale(3)"/>
-            <use href="#pf-2" transform="translate(111 182) scale(4)"/>
-            <use href="#pf-0" transform="translate(128 423) scale(4)"/>
-            <use href="#pf-1" transform="translate(56 116) scale(4)"/>
-            <use href="#pf-1" transform="translate(426 764) scale(3)"/>
-            <use href="#pf-0" transform="translate(58 394) scale(4)"/>
-            <use href="#pf-1" transform="translate(738 453) scale(3)"/>
-            <use href="#pf-1" transform="translate(374 568) scale(4)"/>
-            <use href="#pf-1" transform="translate(35 139) scale(3)"/>
-            <use href="#pf-1" transform="translate(889 263) scale(3)"/>
-            <use href="#pf-1" transform="translate(7 609) scale(4)"/>
-            <use href="#pf-1" transform="translate(395 72) scale(2)"/>
-            <use href="#pf-1" transform="translate(205 350) scale(3)"/>
-            <use href="#pf-2" transform="translate(933 531) scale(3)"/>
-            <use href="#pf-1" transform="translate(818 552) scale(3)"/>
-            <use href="#pf-0" transform="translate(702 297) scale(3)"/>
-            <use href="#pf-0" transform="translate(659 193) scale(2)"/>
-            <use href="#pf-2" transform="translate(912 759) scale(3)"/>
-            <use href="#pf-0" transform="translate(687 783) scale(2)"/>
-            <use href="#pf-1" transform="translate(463 245) scale(3)"/>
-            <use href="#pf-2" transform="translate(856 437) scale(2)"/>
-            <use href="#pf-0" transform="translate(-6 635) scale(4)"/>
-            <use href="#pf-0" transform="translate(954 635) scale(4)"/>
-            <use href="#pf-1" transform="translate(275 425) scale(2)"/>
-            <use href="#pf-1" transform="translate(12 860) scale(3)"/>
-            <use href="#pf-1" transform="translate(809 876) scale(3)"/>
-            <use href="#pf-2" transform="translate(415 225) scale(3)"/>
-            <use href="#pf-0" transform="translate(114 574) scale(4)"/>
-            <use href="#pf-2" transform="translate(457 510) scale(3)"/>
-            <use href="#pf-0" transform="translate(888 119) scale(4)"/>
-            <use href="#pf-2" transform="translate(59 180) scale(4)"/>
-            <use href="#pf-0" transform="translate(432 524) scale(3)"/>
-            <use href="#pf-0" transform="translate(287 326) scale(3)"/>
-            <use href="#pf-2" transform="translate(405 581) scale(2)"/>
-            <use href="#pf-2" transform="translate(610 387) scale(3)"/>
-            <use href="#pf-2" transform="translate(611 586) scale(2)"/>
-            <use href="#pf-0" transform="translate(617 806) scale(3)"/>
-            <use href="#pf-0" transform="translate(409 465) scale(2)"/>
-            <use href="#pf-1" transform="translate(56 157) scale(2)"/>
-            <use href="#pf-1" transform="translate(354 664) scale(3)"/>
-            <use href="#pf-1" transform="translate(262 715) scale(2)"/>
-            <use href="#pf-0" transform="translate(418 894) scale(2)"/>
-            <use href="#pf-1" transform="translate(834 417) scale(4)"/>
-            <use href="#pf-0" transform="translate(839 141) scale(2)"/>
-            <use href="#pf-2" transform="translate(700 558) scale(3)"/>
-            <use href="#pf-2" transform="translate(362 52) scale(3)"/>
-            <use href="#pf-2" transform="translate(679 502) scale(3)"/>
-            <use href="#pf-0" transform="translate(527 81) scale(4)"/>
-            <use href="#pf-2" transform="translate(486 426) scale(4)"/>
-            <use href="#pf-1" transform="translate(674 877) scale(2)"/>
-            <use href="#pf-1" transform="translate(241 109) scale(4)"/>
-            <use href="#pf-1" transform="translate(74 930) scale(3)"/>
-            <use href="#pf-2" transform="translate(615 111) scale(4)"/>
-            <use href="#pf-1" transform="translate(926 725) scale(3)"/>
-            <use href="#pf-2" transform="translate(230 274) scale(3)"/>
-            <use href="#pf-0" transform="translate(248 448) scale(2)"/>
-            <use href="#pf-1" transform="translate(501 335) scale(3)"/>
-            <use href="#pf-1" transform="translate(216 19) scale(2)"/>
-            <use href="#pf-1" transform="translate(733 372) scale(2)"/>
-            <use href="#pf-1" transform="translate(20 92) scale(3)"/>
-            <use href="#pf-0" transform="translate(321 849) scale(3)"/>
-            <use href="#pf-1" transform="translate(175 701) scale(3)"/>
-            <use href="#pf-1" transform="translate(381 782) scale(2)"/>
-            <use href="#pf-2" transform="translate(793 905) scale(2)"/>
-            <use href="#pf-1" transform="translate(217 712) scale(3)"/>
-            <use href="#pf-0" transform="translate(628 165) scale(3)"/>
-            <use href="#pf-2" transform="translate(349 808) scale(3)"/>
-            <use href="#pf-1" transform="translate(796 39) scale(4)"/>
-            <use href="#pf-2" transform="translate(160 131) scale(3)"/>
-            <use href="#pf-1" transform="translate(263 571) scale(3)"/>
-            <use href="#pf-0" transform="translate(264 72) scale(2)"/>
-            <use href="#pf-2" transform="translate(430 250) scale(3)"/>
-            <use href="#pf-1" transform="translate(222 328) scale(3)"/>
-            <use href="#pf-2" transform="translate(877 477) scale(2)"/>
-            <use href="#pf-0" transform="translate(564 -7) scale(4)"/>
-            <use href="#pf-0" transform="translate(564 953) scale(4)"/>
-            <use href="#pf-0" transform="translate(835 393) scale(3)"/>
-            <use href="#pf-0" transform="translate(574 33) scale(2)"/>
-            <use href="#pf-1" transform="translate(589 705) scale(2)"/>
-            <use href="#pf-1" transform="translate(260 44) scale(4)"/>
-            <use href="#pf-2" transform="translate(743 785) scale(2)"/>
-            <use href="#pf-1" transform="translate(38 -5) scale(3)"/>
-            <use href="#pf-1" transform="translate(38 955) scale(3)"/>
-          </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#pixel-tile)"/>
+        <g id="pixel-drift"></g>
       </svg>
       <div class="pixel-ground"></div>
-      <div class="pixel-lavafall left"></div>
-      <div class="pixel-lavafall right"></div>
       <div class="pixel-pool left"><i class="pixel-bubble" style="--at: 20%; --dur: 2.6s; --delay: -0.4s"></i><i class="pixel-bubble" style="--at: 55%; --dur: 3.4s; --delay: -1.9s"></i><i class="pixel-bubble" style="--at: 78%; --dur: 2.9s; --delay: -2.6s"></i></div>
       <div class="pixel-pool right"><i class="pixel-bubble" style="--at: 25%; --dur: 3.1s; --delay: -1.2s"></i><i class="pixel-bubble" style="--at: 60%; --dur: 2.5s; --delay: -0.2s"></i><i class="pixel-bubble" style="--at: 82%; --dur: 3.6s; --delay: -2.9s"></i></div>
-      <div class="pixel-pool mid-a"><i class="pixel-bubble" style="--at: 30%; --dur: 3.2s; --delay: -0.8s"></i><i class="pixel-bubble" style="--at: 70%; --dur: 2.7s; --delay: -2.1s"></i></div>
-      <div class="pixel-pool mid-b"><i class="pixel-bubble" style="--at: 20%; --dur: 2.8s; --delay: -1.5s"></i><i class="pixel-bubble" style="--at: 50%; --dur: 3.5s; --delay: -0.3s"></i><i class="pixel-bubble" style="--at: 80%; --dur: 3s; --delay: -2.4s"></i></div>
-      <svg class="festive-item pixel" viewBox="0 0 12 12" shape-rendering="crispEdges" style="--x: 3vw; --y: 40vh; --size: 64px; --dur: 46s; --delay: -6s; --drift: 30px"><use href="#p-grass"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 12 12" shape-rendering="crispEdges" style="--x: 22vw; --y: 40vh; --size: 60px; --dur: 52s; --delay: -30s; --drift: -30px"><use href="#p-lava"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 12 12" shape-rendering="crispEdges" style="--x: 47vw; --y: 40vh; --size: 56px; --dur: 50s; --delay: -12s; --drift: 20px"><use href="#p-diamondore"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 12 12" shape-rendering="crispEdges" style="--x: 70vw; --y: 40vh; --size: 52px; --dur: 58s; --delay: -40s; --drift: -20px"><use href="#p-goldore"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 12 10" shape-rendering="crispEdges" style="--x: 90vw; --y: 40vh; --size: 56px; --dur: 54s; --delay: -20s; --drift: -30px"><use href="#p-chest"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 9 8" shape-rendering="crispEdges" style="--x: 12vw; --y: 40vh; --size: 40px; --dur: 34s; --delay: -10s; --drift: 20px"><use href="#p-heart"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 12 9" shape-rendering="crispEdges" style="--x: 36vw; --y: 40vh; --size: 44px; --dur: 38s; --delay: -26s; --drift: -20px"><use href="#p-gem"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 8 9" shape-rendering="crispEdges" style="--x: 58vw; --y: 40vh; --size: 36px; --dur: 36s; --delay: -4s; --drift: 20px"><use href="#p-emerald"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 8 8" shape-rendering="crispEdges" style="--x: 80vw; --y: 40vh; --size: 40px; --dur: 32s; --delay: -16s; --drift: -20px"><g class="pixel-flip"><use href="#p-coin"></use></g></svg>
-      <svg class="festive-item pixel" viewBox="0 0 9 9" shape-rendering="crispEdges" style="--x: 95vw; --y: 40vh; --size: 36px; --dur: 40s; --delay: -30s; --drift: -20px"><use href="#p-star"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 5 5" shape-rendering="crispEdges" style="--x: 8vw; --y: 40vh; --size: 20px; --dur: 26s; --delay: -3s; --drift: 16px"><use href="#p-xp"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 5 5" shape-rendering="crispEdges" style="--x: 28vw; --y: 40vh; --size: 18px; --dur: 24s; --delay: -15s; --drift: -12px"><use href="#p-xp"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 5 5" shape-rendering="crispEdges" style="--x: 64vw; --y: 40vh; --size: 22px; --dur: 28s; --delay: -9s; --drift: 14px"><use href="#p-xp"></use></svg>
-      <svg class="festive-item pixel" viewBox="0 0 5 5" shape-rendering="crispEdges" style="--x: 84vw; --y: 40vh; --size: 18px; --dur: 25s; --delay: -21s; --drift: -10px"><use href="#p-xp"></use></svg>
       <svg class="festive-item pixel arrow" viewBox="0 0 16 5" shape-rendering="crispEdges" style="--x: 0vw; --y: 22vh; --size: 64px; --dur: 16s; --delay: -2s"><use href="#p-arrow"></use></svg>
       <svg class="festive-item pixel arrow" viewBox="0 0 16 5" shape-rendering="crispEdges" style="--x: 0vw; --y: 48vh; --size: 64px; --dur: 21s; --delay: -9s"><use href="#p-arrow"></use></svg>
       <svg class="festive-item pixel arrow" viewBox="0 0 16 5" shape-rendering="crispEdges" style="--x: 0vw; --y: 70vh; --size: 64px; --dur: 26s; --delay: -17s"><use href="#p-arrow"></use></svg>
