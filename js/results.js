@@ -246,6 +246,14 @@ function showResults() {
       primary = retry;
       secondary = map;
     }
+  } else if (drill?.gate && accuracy < passMark && !isDone(drill)) {
+    // A new key's find and reach drills repeat until they are clean, so the key is learned before it is mixed in.
+    success = false;
+    title = "Once more";
+    line = `${accuracy}% accuracy. A new key needs a clean run before it moves on: aim for ${passMark}%, slowly is fine.`;
+    primary = retry;
+    const skip = neighbourDrill(drill, 1);
+    secondary = skip ? { label: "Skip ahead", verb: "skip to the next drill", run: () => chooseDrill(skip.id) } : map;
   } else if (drill) {
     // Lesson and library drills count as done once finished; the checkpoint is where accuracy is tested.
     success = true;
@@ -382,12 +390,14 @@ function finishRound() {
       round.newlyFluent = true;
     }
   }
-  // A checkpoint counts at a pass; lesson and library drills count once finished.
-  const counts = round.drill && !round.cheated && (round.passed || !round.drill.checkpoint);
+  // A checkpoint counts at a pass, and so does a new key's find or reach drill (`gate`); other lesson and
+  // library drills count once finished.
+  const counts = round.drill && !round.cheated && (round.passed || !(round.drill.checkpoint || round.drill.gate));
   if (counts && !isDone(round.drill)) {
     settings.done.push(round.drill.id);
     round.newlyDone = true;
   }
+  if (counts && round.drill.checkpoint) markLaddersDone(round.drill.lesson);
   sessionCounts[attemptName()]++;
   saveSettings();
   if (round.drill) renderProgressCard();
