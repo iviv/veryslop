@@ -187,12 +187,20 @@ function showResults() {
     : { label: warmupReturnLabel(), verb: warmupReturnLabel().toLowerCase(), run: finishWarmup };
   // A practice round started from a course result leads back to the course.
   const from = round.practice?.from;
-  const back = from ? { label: "Back to the course", verb: "go back to the course", run: () => startCourse(from.area) } : null;
+  // After a missed checkpoint, that leads straight back to the checkpoint.
+  const back = !from ? null : from.checkpoint && !isDone(from)
+    ? { label: "Retry the checkpoint", verb: "retry the checkpoint", run: () => chooseDrill(from.id) }
+    : { label: "Back to the course", verb: "go back to the course", run: () => startCourse(from.area) };
   // After a course attempt with typos, a round built from the keys it missed.
   const missed = [...round.misses].filter(([key]) => key.trim()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([key]) => key);
-  const practice = drill && missed.length && !round.cheated
+  let practice = drill && missed.length && !round.cheated
     ? { label: "Practice missed keys", run: () => practiceMissedKeys(missed, drill) }
     : null;
+  // A missed checkpoint first offers a short drill on the keys it missed, which then leads back to it.
+  const drillMissed = drill?.checkpoint && !round.passed && practice
+    ? { label: "Drill the missed keys", verb: "drill the missed keys", run: () => practiceMissedKeys(missed, drill, lessonLength * 2) }
+    : null;
+  if (drillMissed) practice = null;
 
   // Personal bests are kept per course drill, per practice type, and per focus for text.
   let bestNote = "";
@@ -224,9 +232,10 @@ function showResults() {
       pileup: `More than ${maxPending} typos piled up in a row`
     }[round.tripReason];
     line = `${reason}, ${Math.round(typed / total * 100)}% of the way in.`;
-    primary = retry;
+    if (drillMissed) line += " A short drill on the missed keys comes first.";
+    primary = drillMissed ?? retry;
     secondary = step ? { ...onward, label: nextStep ? "Skip to the next step" : "Finish warm-up" }
-      : drill ? map : round.passage ? newText : round.sprint ? null : back ?? another;
+      : drillMissed ? retry : drill ? map : round.passage ? newText : round.sprint ? null : back ?? another;
   } else if (drill?.checkpoint) {
     success = round.passed;
     if (round.passed) {
@@ -243,8 +252,9 @@ function showResults() {
       title = "Not quite";
       const gap = passMark - accuracy;
       line = gap <= 5 ? `${gap}% short of a pass. One more go should do it.` : `A pass needs ${passMark}%. Ease off the pace and it will come.`;
-      primary = retry;
-      secondary = map;
+      if (drillMissed) line += " First, a short drill on the keys you missed.";
+      primary = drillMissed ?? retry;
+      secondary = drillMissed ? retry : map;
     }
   } else if (drill?.gate && accuracy < passMark && !isDone(drill)) {
     // A new key's find and reach drills repeat until they are clean, so the key is learned before it is mixed in.
@@ -263,6 +273,9 @@ function showResults() {
       line = drill.lesson
         ? `${accuracy}% accuracy. That counts, but the checkpoint needs ${passMark}%, so take the next one a little slower.`
         : `${accuracy}% accuracy. Take the next one a little slower and aim for ${passMark}%.`;
+    } else if (drill.speed && wpm !== null) {
+      line = wpm >= area.fluentWpm ? `${wpm} wpm: at the ${area.fluentWpm} wpm target. Keep it this clean.`
+        : `${wpm} wpm. The target is ${area.fluentWpm} wpm: ${area.fluentWpm - wpm} to go, so keep the rhythm even and push a little.`;
     } else if (bestNote) {
       line = bestNote;
     } else if (round.newlyDone) {
@@ -367,12 +380,12 @@ function showResults() {
 
 // From a course result: a practice round built from the keys that attempt missed. Its own result leads back
 // to the course. The practice type you usually pick is left as it was.
-function practiceMissedKeys(keys, from) {
+function practiceMissedKeys(keys, from, length = settings.drillLength) {
   const pool = from.lesson ? from.area.lessons.slice(0, from.lesson.number).flatMap((lesson) => lesson.list.at(-1).pool) : from.unit.items;
   settings.focus = from.area.id;
   settings.view = "practice";
   saveSettings();
-  currentPractice = { ...buildPractice(from.area, "weak", settings.drillLength, keys, pool), from };
+  currentPractice = { ...buildPractice(from.area, "weak", length, keys, pool), from };
   startRound();
 }
 
