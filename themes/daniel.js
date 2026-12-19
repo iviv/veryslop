@@ -11,6 +11,7 @@ const takeDanielTip = shuffledBag([
   "Daniel secret: type DISCO. The pigs brought sunglasses.",
   "Daniel secret: type PARTY to invite everybody.",
   "Daniel secret: feeling brave? Type CHAOS.",
+  "Daniel secret: type ENDER. Try not to stare.",
   "Finish with zero typos and something silly happens."
 ]);
 
@@ -23,20 +24,25 @@ Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick
 const everydayScenes = ["zombie", "dragon", "treasure", "slime", "fireworks", "parade", "slimes",
   "wallbreak", "flyingpigs", "pigdisco", "dolphins", "pigtower", "dance", "pigriders"];
 const rareScenes = ["stampede", "jackpot", "squad", "pigrain", "zombieparty"];
-const surpriseCheers = ["FLAWLESS!", "NO TYPOS!", "PERFECT RUN!", "CLEAN!", "GG!"];
-const secretCheers = ["DANIEL MODE!", "SPEEDRUN?!", "KEYBOARD WIZARD", "+100 XP", "LEGENDARY!", "OINK OINK!", "EEE EEE!", "BRAAAINS!"];
+const surpriseCheers = ["FLAWLESS!", "NO TYPOS!", "PERFECT RUN!", "CLEAN!", "GG!", "SMOOTH!", "NAILED IT!", "HIGH FIVE!"];
+const secretCheers = ["DANIEL MODE!", "SPEEDRUN?!", "KEYBOARD WIZARD", "+100 XP", "LEGENDARY!", "OINK OINK!", "EEE EEE!", "BRAAAINS!",
+  "SECRET UNLOCKED!", "SHHH! DON'T TELL!"];
 const takeDolphinLine = shuffledBag([
   "EEE EEE! (THAT MEANS HI)", "I CAN'T SPELL DOLPHIN", "IS THIS LAVA? SPICY!", "I FORGOT HOW TO SWIM",
   "WHAT IF FISH ARE JUST WET BIRDS", "I TYPE WITH MY NOSE", "WHO TURNED OFF THE OCEAN?", "I AM 90% SPLASH",
   "BUBBLES ARE JUST AIR HUGS", "I ATE A KEYBOARD. CRUNCHY.", "WAIT, WHERE'S THE WATER?", "I'M A FISH! (I'M NOT)",
   "QWERTY? MORE LIKE SQUIRTY", "MY BRAIN IS ONE BIG BUBBLE", "I LOST A RACE TO A ROCK", "THE SEA IS JUST BIG SOUP",
   "HELLO, I AM A BANANA", "I THINK I LEFT THE OVEN ON", "I CAN COUNT TO POTATO", "I'M NOT WET, YOU'RE WET",
-  "DO PIGS SWIM? ASKING FOR A PIG", "I SNEEZED AND MADE A WAVE"
+  "DO PIGS SWIM? ASKING FOR A PIG", "I SNEEZED AND MADE A WAVE",
+  "SEAWEED IS JUST OCEAN SALAD", "MY FAVORITE KEY IS EEE", "WHY IS THE FLOOR SO HOT?", "I TRIED TO HIGH FIVE. NO HANDS.",
+  "I HAD A FIN-TASTIC IDEA. LOST IT.", "I'M ON A SEE-FOOD DIET"
 ]);
 const typoLines = ["OOPS! ME TOO. FLIPPERS.", "TYPO? I CALL THAT JAZZ.", "THAT KEY WAS SLIPPERY", "EVEN DOLPHINS MISS KEYS",
-  "SHAKE IT OFF! EEE!", "I TYPE WITH MY NOSE, SO...", "IT'S FINE. I'M WET."];
+  "SHAKE IT OFF! EEE!", "I TYPE WITH MY NOSE, SO...", "IT'S FINE. I'M WET.",
+  "MY FLIPPER SLIPPED TOO!", "TYPOS ARE JUST TINY SPLASHES", "YOU'RE DOING GREAT! EEE!", "KEEP GOING! I BELIEVE!"];
 const zombieLines = ["OOPS. WRONG DOOR.", "SORRY ABOUT YOUR WALL!", "IS DANIEL HOME?", "I CAME FOR THE TYPOS",
-  "HEEERE'S ZOMBIE!", "I'LL PAY FOR THAT. NOT.", "WHO PUT A WALL THERE?"];
+  "HEEERE'S ZOMBIE!", "I'LL PAY FOR THAT. NOT.", "WHO PUT A WALL THERE?",
+  "KNOCK KNOCK. TOO LATE.", "DOES THIS WALL COME IN BLUE?", "I'M HERE FOR THE SNACKS"];
 let lastSurprise = null;
 let surpriseTimer = null;
 let flawlessStreak = 0;
@@ -773,7 +779,24 @@ const fingerWarnings = [
   { who: "dragon", line: "RAWR! I guard treasure. You guard the home row. Fingers on A S D F and J K L ; before you start!" },
   { who: "dragon", keys: "1234567890", line: "Numbers: reach up from the home row with the same finger. 1 is left pinky, 0 is right pinky. RAWR!" },
   { who: "knight", line: "By my honour: thumbs on Space, index fingers on F and J, and NO peeking. Onward!" },
-  { who: "knight", keys: "-=[]", line: "Hark! Hyphen, equals and the brackets belong to the right pinky. A long reach, but a noble one." }
+  { who: "knight", keys: "-=[]", line: "Hark! Hyphen, equals and the brackets belong to the right pinky. A long reach, but a noble one." },
+  // More from everyone.
+  { who: "zombie", keys: "ujm", line: "U, J and M: right index finger. Use the middle one instead and I take the middle one. Fair trade." },
+  { who: "zombie", line: "Shoulders down, wrists floating. Tense hands taste sour. I prefer relaxed snacks." },
+  { who: "baby", line: "Me learn typing too! Me press Space with thumb! You use thumb too, or me chew your shoe." },
+  { who: "baby", keys: "d", line: "D is middle finger! LEFT middle! Me know! Me smart! Me also eat crayons." },
+  { who: "dolphin", line: "I click to talk. You click keys. Light taps, no smashing! The keyboard has feelings. Probably." },
+  { who: "dolphin", keys: "9ol.", line: "9, O, L and period: all right ring finger. A whole column! I don't have columns. I have a blowhole." },
+  { who: "pig", keys: "g", line: "G is a LEFT index key. Slide over from F, press, slide back. Like sneaking a truffle. Oink." },
+  { who: "pig", line: "Sit up straight, feet flat on the floor. A slouching pig is just a sad pillow. Oink." },
+  { who: "chick", keys: "qp", line: "Peep! Q is the left pinky's, P is the right pinky's. Tiny fingers, big jobs. Like me!" },
+  { who: "slime", line: "Boing! I'm sticky, but your fingers shouldn't be. Tap the key and let go. Don't hold it down!" },
+  { who: "villager", line: "Hrrm. Looking at the keyboard costs three emeralds. Looking at the screen is free. Good deal, hmm?" },
+  { who: "villager", keys: "n", line: "Hmmm. N is for nose, and for RIGHT INDEX finger. I know a lot about noses. Hrrm." },
+  { who: "dragon", keys: "`", line: "RAWR! Backtick lives in the top left corner. Left pinky only. I don't share treasure, and pinkies don't share keys." },
+  { who: "dragon", line: "RAWR! Even dragons start slow. Get every key right, and the speed comes by itself. Then we fly." },
+  { who: "knight", line: "Even knights rest between battles. Rest your fingers on the home row between words. Onward, squire!" },
+  { who: "knight", keys: "c", line: "Hark! C is for courage, and for your LEFT MIDDLE finger. Charge, but with the right finger!" }
 ];
 // Everyone faces right, toward their speech bubble.
 const fingerCast = {
