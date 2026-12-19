@@ -159,13 +159,23 @@ function repeatPattern(pattern, length) {
 
 // A checkpoint: a fresh shuffle of its lesson's items, whole items only, to about `length` keys. Each attempt
 // gets a new mix, so a pass shows the skill rather than a memorized line.
+// A checkpoint mix: about a fifth from earlier lessons (`review`), and in the letter rows about three fifths
+// real words using only the keys taught so far (`words`); the rest from the lesson's own drills.
 function checkpointText(drill, length) {
-  const take = shuffledBag(drill.pool);
+  const own = shuffledBag(drill.pool);
+  const words = drill.words ? shuffledBag(drill.words) : null;
+  const review = drill.review ? shuffledBag(drill.review) : null;
+  const take = () => {
+    const roll = Math.random();
+    if (review && roll < 0.2) return review();
+    if (words && roll < 0.8) return words();
+    return own();
+  };
   const parts = [];
   let size = 0;
   while (size < length) {
     let item = take();
-    if (item === parts.at(-1) && drill.pool.length > 1) item = take();
+    if (item === parts.at(-1)) item = take();
     parts.push(item);
     size += item.length + 1;
   }

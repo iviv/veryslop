@@ -69,6 +69,14 @@ function newKeysUnit(keys) {
   };
 }
 
+// The last lesson of each letter row: real words at a steady pace, with the row's Fluent speed as the target.
+const speedUnit = (words, seed) => ({
+  id: "speed", name: "Speed rounds", short: "Speed", practice: false,
+  instruction: "Real words, typed at a steady pace. Accuracy first, then push toward the target speed.",
+  drills: sampledDrills(words, 3, 10, seed, (n) => `Speed round ${n}`).map((drill) => ({ ...drill, speed: true }))
+});
+const speedLesson = () => courseLesson("speed", "Build speed", numbered("speed", 1, 3));
+
 // Kept so progress from the earlier 100-drill course carries over where the same run still exists.
 const legacyRuns = [
   "27", "80", "4=", "`9", "-3", "518", "0-=", "`46", "907", "2=5", "1638", "29-4", "5`07", "=372", "9086",
@@ -308,7 +316,8 @@ function homeRowCourse() {
         instruction: "Each word appears twice. Type the second one a little faster than the first.",
         drills: sampledDrills(homeWords, 24, 4, 303, (n) => `Rhythm ${n}`, (items) => items.flatMap((word) => [word, word]).join(" "))
       },
-      letters.unit
+      letters.unit,
+      speedUnit(homeWords, 2601)
     ],
     // Words arrive as soon as the keys allow, and doubled words (rhythm) run through the word lessons.
     lessons: [
@@ -319,7 +328,8 @@ function homeRowCourse() {
       courseLesson("reach", "Reach for G and H", [...letters.ladders("g", "h"), "words-30", "words-31", "keys-10", "keys-11"],
         ["keys-5", "keys-6", "keys-7", "words-30", "words-31", "keys-10", "keys-11"]),
       courseLesson("words", "Type home-row words", ["words-29", "words-1", "rhythm-1", "words-2", "rhythm-2", "words-3", "keys-24"]),
-      courseLesson("phrases", "Type short home-row phrases", ["phrases-1", "rhythm-3", "phrases-2", "phrases-3", "rhythm-4"])
+      courseLesson("phrases", "Type short home-row phrases", ["phrases-1", "rhythm-3", "phrases-2", "phrases-3", "rhythm-4"]),
+      speedLesson()
     ]
   };
 }
@@ -376,7 +386,8 @@ function topRowCourse() {
             "a quiet day at the sea", "keep your head up", "the forest is quiet", "we sat out there", "type the letter"]
             .map((prompt, index) => ({ title: `Short phrase ${index + 1}`, prompt }))
         ]
-      }
+      },
+      speedUnit(topWords, 2602)
     ],
     lessons: [
       // Each new key gets its own ladder, which replaces the old two-key reach drill in the lesson (it stays in the
@@ -391,16 +402,18 @@ function topRowCourse() {
         [...letters.ladders("q", "p"), "keys-29", "keys-12", "keys-6", "keys-7", "keys-8"],
         ["keys-4", "keys-29", "keys-12", "keys-6", "keys-7", "keys-8"]),
       courseLesson("words", "Type common top-row words", ["keys-23", "keys-24", "short-1", "short-2", "long-1", "long-2"]),
-      courseLesson("phrases", "Type short phrases", numbered("phrases", 25, 30), numbered("phrases", 25, 34))
+      courseLesson("phrases", "Type short phrases", numbered("phrases", 25, 30), numbered("phrases", 25, 34)),
+      speedLesson()
     ]
   };
 }
 
 function bottomRowCourse() {
+  // The most common keys first: N and M, then C and comma, then V and B, and the rare X, Z and slash last.
   const letters = newKeysUnit([
-    ["v", "va ve av ev vat ever have give five"], ["m", "me ma am om my mad time home move"],
-    ["b", "be ba ab ob bad bit job tube both"], ["n", "an in on en and not fun ten nine"],
-    ["c", "ca ce ic ec cat act ice face cube"], [",", "yes, no, so, ok, if, or, then, now,"],
+    ["n", "an in on en and not ten nine into"], ["m", "me ma am om my man time home name"],
+    ["c", "ca ce ic ec cat can ice come once"], [",", "yes, no, so, ok, if, or, then, now,"],
+    ["v", "va ve av ev vat ever have give five"], ["b", "be ba ab ob bad bit job tube both"],
     ["x", "ex ax ox xi box six mix next taxi"], [".", "ok. no. yes. so it is. we go. the end."],
     ["z", "za ze az oz zap zoo size lazy zone"], ["/", "a/b and/or yes/no on/off in/out up/down"]
   ]);
@@ -421,7 +434,8 @@ function bottomRowCourse() {
           ["Common pairs", "an in on en un nd"], ["More common pairs", "ma me mi mo be by"],
           // Words after each group of reaches, using the rows learned so far.
           ["Words with v, m, b and n", "move very brave name number"], ["Words with c, x, comma and period", "come back, six boxes. next exam."],
-          ["Words with z and slash", "zebra zone size lazy and/or"]
+          ["Words with z and slash", "zebra zone size lazy and/or"],
+          ["Words with n, m, c and comma", "name, come, man, once, can, mine,"], ["Words with v, b, x and period", "very. box. brave. next. vibe. six."]
         ].map(([title, prompt]) => ({ title, prompt }))
       },
       letters.unit,
@@ -451,23 +465,26 @@ function bottomRowCourse() {
           "we packed the van with boxes, a lamp, and a very old map. then we drove north, slowly, all night.",
           "my brother can juggle five lemons. he cannot cook, but he makes excellent toast."
         ].map((prompt, index) => ({ title: `Passage ${index + 1}`, prompt }))
-      }
+      },
+      speedUnit(commonWords, 2603)
     ],
     // Pangrams stay in the library as extra variety; the course ends with plain lowercase passages.
     lessons: [
       // Each new key gets its own ladder, which replaces the old two-key reach drill in the lesson (it stays in the
       // library); the checkpoints still draw on the original drills.
-      courseLesson("index", "Drop down for V, M, B and N",
-        [...letters.ladders("v", "m"), ...letters.ladders("b", "n"), "keys-9", "keys-20", "keys-21", "keys-25"],
-        ["keys-1", "keys-5", "keys-9", "keys-20", "keys-21", "keys-25"]),
-      courseLesson("middle", "Reach C, X, comma and period",
-        [...letters.ladders("c", ","), ...letters.ladders("x", "."), "keys-10", "keys-11", "keys-19", "keys-26"],
-        ["keys-2", "keys-3", "keys-10", "keys-11", "keys-19", "keys-26"]),
+      // Lesson ids are kept from the earlier V, M, B, N / C, X order so saved progress still applies.
+      courseLesson("index", "Drop down for N, M, C and comma",
+        [...letters.ladders("n", "m"), "keys-21", ...letters.ladders("c", ","), "keys-10", "keys-28"],
+        ["keys-2", "keys-21", "keys-10", "keys-28"]),
+      courseLesson("middle", "Reach V, B, X and period",
+        [...letters.ladders("v", "b"), "keys-9", "keys-20", ...letters.ladders("x", "."), "keys-11", "keys-19", "keys-29", "keys-25", "keys-26"],
+        ["keys-1", "keys-5", "keys-3", "keys-9", "keys-20", "keys-11", "keys-19", "keys-29", "keys-25", "keys-26"]),
       courseLesson("corners", "Reach Z and slash",
         [...letters.ladders("z", "/"), "keys-12", "keys-22", "keys-27", "keys-6", "keys-7"],
         ["keys-4", "keys-12", "keys-22", "keys-27", "keys-6", "keys-7"]),
       courseLesson("words", "Type bottom-row words", ["keys-23", "keys-24", "words-1", "words-2", "words-3", "punctuation-1"]),
-      courseLesson("passages", "Type a short passage", numbered("passages", 1, 3), numbered("passages", 4, 6))
+      courseLesson("passages", "Type a short passage", numbered("passages", 1, 3), numbered("passages", 4, 6)),
+      speedLesson()
     ]
   };
 }
@@ -654,6 +671,8 @@ function codeCourse() {
 const focusAreas = [homeRowCourse(), topRowCourse(), bottomRowCourse(), capitalsCourse(), punctuationCourse(), numberRowCourse(), codeCourse()];
 const basicsPath = ["home", "top", "bottom", "capitals", "punctuation"];
 const drills = [];
+// Every real word the letter rows know, for checkpoints that use only the keys taught so far.
+const letterWords = [...new Set([...homeWords, ...topWords, ...bottomWords, ...commonWords])].filter((word) => /^[a-z]+$/.test(word));
 for (const area of focusAreas) {
   area.units.forEach((unit, unitIndex) => {
     unit.number = unitIndex + 1;
@@ -668,6 +687,10 @@ for (const area of focusAreas) {
   };
   // Each lesson's drills, then its checkpoint. A checkpoint has no fixed prompt: every attempt draws a fresh
   // mix from `pool` (or, for code, one sample from `samples`), and `prompt` is only a preview for the map.
+  // It also brings back items from earlier lessons (`review`), and in the letter rows leans on real words
+  // made only of the keys taught so far (`words`).
+  const letterRow = area.units.some((unit) => unit.id === "letters");
+  const known = new Set(letterRow ? basicsPath.slice(0, basicsPath.indexOf(area.id)).flatMap((id) => [...focusAreas.find((other) => other.id === id).characters]) : []);
   area.lessons.forEach((lesson, lessonIndex) => {
     lesson.number = lessonIndex + 1;
     lesson.area = area;
@@ -679,9 +702,15 @@ for (const area of focusAreas) {
     const sources = lesson.check.map(resolve);
     const samples = sources.filter((drill) => drill.code).map((drill) => drill.code);
     const pool = [...new Set(sources.flatMap((drill) => drill.unit.phrases ? [drill.prompt] : drill.prompt.split(" ")).filter(Boolean))];
+    for (const drill of [...steps, ...sources]) for (const character of drill.prompt) known.add(character);
+    // Whole sentences and passages stay as they are, without words or review mixed in.
+    const prose = sources.some((drill) => drill.unit.phrases);
+    const words = letterRow && !prose ? letterWords.filter((word) => [...word].every((character) => known.has(character))) : [];
+    const review = samples.length || prose ? [] : [...new Set(area.lessons.slice(0, lessonIndex).flatMap((before) => before.list.at(-1).pool))];
     const checkpoint = {
       id: `${area.id}/${lesson.id}-check`, area, lesson, unit: null, step: steps.length + 1, checkpoint: true,
       title: `Lesson ${lesson.number} checkpoint`, pool, samples: samples.length ? samples : null,
+      words: words.length >= 12 ? words : null, review: review.length ? review : null,
       prompt: samples.length ? samples[0].code.split("\n")[0] : pool.slice(0, 6).join(" ")
     };
     lesson.list = [...steps, checkpoint];
