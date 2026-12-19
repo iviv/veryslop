@@ -27,6 +27,29 @@ const takeDanielTip = shuffledBag([
 // fifth flawless finish in a row always is. Some scenes hide small extras that only show up now and then.
 const spriteSizes = {"grass":[12,12],"lava":[12,12],"diamondore":[12,12],"goldore":[12,12],"emeraldore":[12,12],"redore":[12,12],"gem":[12,9],"emerald":[8,9],"heart":[9,8],"apple":[10,11],"torch":[8,12],"chest":[12,10],"potion":[10,12],"cake":[12,11],"bread":[12,7],"bucket":[12,9],"bomb":[11,11],"slime":[10,10],"pig":[12,11],"chick":[10,10],"fish":[12,6],"mushroom":[10,10],"flower":[7,9],"star":[9,9],"coin":[8,8],"carrot":[10,11],"cookie":[8,8],"sword":[13,14],"pickaxe":[13,10],"arrow":[16,5],"xp":[5,5],"dragonup":[31,20],"dragondown":[31,20],"rider1":[15,16],"rider2":[15,16],"stonepick":[13,10],"crown":[7,5],"dcoin":[8,8],"zombie1":[16,19],"zombie2":[16,19]};
 Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick":[12,12],"blockpig1":[25,20],"blockpig2":[25,20],"zwalk1":[18,29],"zwalk2":[18,29],"bwalk1":[15,21],"bwalk2":[15,21],"zfloss1":[21,29],"zfloss2":[21,29],"zfloss3":[21,29],"bfloss1":[17,21],"bfloss2":[17,21],"bfloss3":[17,21],"vwalk1":[16,34],"vwalk2":[16,34],"vdab1":[23,34],"vdab2":[23,34],"wing1":[12,8],"wing2":[12,8]});
+
+// The sheet made by make-cast.mjs has two poses per row, separated by one transparent unit.
+// Keep the same frame ids for walkers, finger checks and drifting doodles.
+(() => {
+  const rows = [
+    ["ocelot", 19, 17], ["wolf", 19, 17], ["creeper", 11, 19],
+    ["ender", 12, 30], ["ghast", 16, 18], ["blaze", 14, 17]
+  ];
+  const column = Math.max(...rows.map(([, w]) => w)) + 1;
+  let y = 0, frames = "";
+  for (const [name, width, height] of rows) {
+    frames += `<clipPath id="cut-${name}"><rect width="${width}" height="${height}"/></clipPath>`;
+    for (let i = 0; i < 2; i++) {
+      const id = `${name}${i + 1}`;
+      spriteSizes[id] = [width, height];
+      frames += `<g id="p-${id}" clip-path="url(#cut-${name})"><use href="#p-cast" x="${-i * column}" y="${-y}"/></g>`;
+    }
+    y += height + 1;
+  }
+  document.querySelector(".pixel-doodles defs").insertAdjacentHTML("beforeend",
+    `<image id="p-cast" href="themes/daniel-cast.webp?v=202612191700" width="${column * 2}" height="${y}"/>${frames}`);
+})();
+
 const everydayScenes = ["zombie", "dragon", "treasure", "slime", "fireworks", "parade", "slimes",
   "wallbreak", "flyingpigs", "pigdisco", "dolphins", "pigtower", "dance", "pigriders"];
 const rareScenes = ["stampede", "jackpot", "squad", "pigrain", "zombieparty"];

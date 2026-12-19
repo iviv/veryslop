@@ -1,15 +1,7 @@
 "use strict";
 
 // Block world's Ghast, a fan cameo: a big floating cube with its eyes shut, and the most sarcastic thing in the
-// game. Its sprite, its scene, the secret word GHAST and its finger checks. Loads after daniel-ender.js.
-
-addPixelSprite("ghast", { k: "#2b2b2b", w: "#f4f4f4", l: "#d2d2d2", m: "#9a9a9a", r: "#c94c4c" }, [
-  ".kkkkkkkkkkkkkk.", "kwwwwwwwwwwwwwlk", "kwwwwwwwwwwwwwlk", "kwwkkkwwwwkkkwlk", "kwwwwwwwwwwwwwlk", "kwwwmwwwwwwmwwlk",
-  "kwwwmwwwwwwmwwlk", "kwwwwwwwwwwwwwlk", "kwwwwwkkkkwwwwlk", "kwwwwwkrrkwwwwlk", "kwwwwwkkkkwwwwlk", "kllllllllllllllk", ".kkkkkkkkkkkkkk."
-], [
-  ["..l..l..l..l..l", "..l..l..l..l..l", "..l..l..l..l..l", "..l.....l.....l", "..l.....l"],
-  ["...l..l..l..l..l", "..l..l..l..l..l", "...l..l..l..l..l", "...l....l....l", "........l....l"]
-]);
+// game. Its scene, the secret word GHAST and its finger checks. Loads after daniel.js.
 
 // The Ghast drifts across the top of the screen, unimpressed, and spits a fireball that fizzles out.
 surpriseScenes.ghastfloat = () => {

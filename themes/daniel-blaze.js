@@ -1,16 +1,8 @@
 "use strict";
 
 // Block world's Blaze, a fan cameo: a fire mob doing stand-up, and the king of sick burns. It roasts the rest of the
-// cast, never the kid: after a typo it burns the keyboard instead. Its sprite, a roast scene, the secret words BLAZE
-// and ROAST, corner lines and finger checks. Loads after daniel-ender.js (addPixelSprite) and before daniel-banter.js.
-
-addPixelSprite("blaze", { k: "#3a2206", y: "#ffd23f", Y: "#e8a317", o: "#ff8a1a", e: "#2b1a06", r: "#ffb02a", R: "#c87010" }, [
-  "...kkkkkkkk...", "...kyyyyyYk...", "...kyYyyyyk...", "...keeyyeek...", "...kyyyyyyk...", "...kyokkoyk...",
-  "...kyyyyyYk...", "...kkkkkkkk..."
-], [
-  ["r.R..rr..R.r..", "r.R..rr..R.r..", "R.r..RR..r.R..", "..r..rr..r....", "..R..RR..R....", ".....rr......."],
-  [".r.R.rr.R.r...", ".r.R.rr.R.r...", ".R.r.RR.r.R...", "...r.rr.r.....", "...R.RR.R.....", ".....rr......."]
-]);
+// cast, never the kid: after a typo it burns the keyboard instead. A roast scene, the secret words BLAZE
+// and ROAST, corner lines and finger checks. Loads after daniel.js and before daniel-banter.js.
 
 // Roasts of the cast. Silly, never mean, and never about the kid.
 const blazeRoasts = [

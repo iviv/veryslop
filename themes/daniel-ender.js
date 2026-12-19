@@ -1,10 +1,10 @@
 "use strict";
 
-// Block world's Enderman, a fan cameo: his sprite, his teleporting scene, the secret word ENDER and his finger
+// Block world's Enderman, a fan cameo: his teleporting scene, the secret word ENDER and his finger
 // checks. Loads after daniel.js and adds to its lists.
 
 // Adds a two-frame pixel sprite, `${name}1` and `${name}2`, for walker() and pixelSprite(). Each row is a string
-// with one character per pixel ("." is empty), each character a key of `ink`. Also used by daniel-ghast.js.
+// with one character per pixel ("." is empty), each character a key of `ink`.
 function addPixelSprite(name, ink, body, legs) {
   const draw = (rows) => {
     const runs = {};
@@ -23,16 +23,6 @@ function addPixelSprite(name, ink, body, legs) {
     defs.insertAdjacentHTML("beforeend", `<g id="p-${name}${index + 1}">${draw(rows)}</g>`);
   });
 }
-
-// One body, two sets of legs for the two walking frames.
-addPixelSprite("ender", { k: "#2b2b2b", e: "#1c1a24", E: "#0c0b10", v: "#d65cff", V: "#f6c8ff" }, [
-  ".kkkkkkkkkk", ".keeeeeeeeEk", ".keeeeeeeeEk", ".keeeeeeeeEk", ".kevVveevVvk", ".keeeeeeeeEk", ".keeeeeeeeEk", ".kkkkkkkkkkk",
-  "..eeeeeeee", "..e.eeEe.e", "..e.eeEe.e", "..e.eeEe.e", "..e.eeEe.e", "..e.eeEe.e", "..e.eeEe.e", "..e.eEEe.e", "..e.e..e.e",
-  "..e.e..e.e", "..e.e..e.e", "..E.e..e.E"
-], [
-  ["....e..e", "....e..e", "....e..e", "....e..e", "....e..e", "....e..e", "....e..e", "....e..e", "....e..e", "....E..E"],
-  ["....e..e", "....e..e", "....e..e", "...e....e", "...e....e", "...e....e", "..e......e", "..e......e", "..e......e", "..E......E"]
-]);
 
 // He blinks around the screen in puffs of purple, and leaves with one of our blocks.
 surpriseScenes.enderblink = () => {
