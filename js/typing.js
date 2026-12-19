@@ -126,7 +126,7 @@ function handleAttempt(character) {
     }
     updateTypoHelp();
     renderMisses();
-    typoDolphin();
+    typoVisit();
   }
   updateProgress();
   renderPending();

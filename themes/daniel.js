@@ -12,6 +12,7 @@ const takeDanielTip = shuffledBag([
   "Daniel secret: type PARTY to invite everybody.",
   "Daniel secret: feeling brave? Type CHAOS.",
   "Daniel secret: type ENDER. Try not to stare.",
+  "Daniel secret: type GHAST. It will be SO thrilled. (It won't.)",
   "Finish with zero typos and something silly happens."
 ]);
 
@@ -35,7 +36,9 @@ const takeDolphinLine = shuffledBag([
   "HELLO, I AM A BANANA", "I THINK I LEFT THE OVEN ON", "I CAN COUNT TO POTATO", "I'M NOT WET, YOU'RE WET",
   "DO PIGS SWIM? ASKING FOR A PIG", "I SNEEZED AND MADE A WAVE",
   "SEAWEED IS JUST OCEAN SALAD", "MY FAVORITE KEY IS EEE", "WHY IS THE FLOOR SO HOT?", "I TRIED TO HIGH FIVE. NO HANDS.",
-  "I HAD A FIN-TASTIC IDEA. LOST IT.", "I'M ON A SEE-FOOD DIET"
+  "I HAD A FIN-TASTIC IDEA. LOST IT.", "I'M ON A SEE-FOOD DIET",
+  "I'M NOT LAZY, I'M ENERGY SAVING", "MY HOMEWORK GOT WET. TRUE STORY", "I GOT A B IN SWIMMING", "IF I HAD ARMS I'D DAB",
+  "MY WI-FI IS UNDERWATER", "I'M FLUENT IN BUBBLE"
 ]);
 const typoLines = ["OOPS! ME TOO. FLIPPERS.", "TYPO? I CALL THAT JAZZ.", "THAT KEY WAS SLIPPERY", "EVEN DOLPHINS MISS KEYS",
   "SHAKE IT OFF! EEE!", "I TYPE WITH MY NOSE, SO...", "IT'S FINE. I'M WET.",
@@ -450,19 +453,29 @@ function playSlowly(...nodes) {
   }
 }
 
-// A dolphin pops up in the corner now and then after a typo, to say it misses keys too.
-let typoDolphinAt = -Infinity;
-function typoDolphin() {
-  if (settings.festive !== "pixel" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (performance.now() - typoDolphinAt < 25000 || !chance(.25)) return;
-  typoDolphinAt = performance.now();
-  const peek = element("div", "surprise-peek");
-  peek.append(element("span", "surprise-bubble", pick(typoLines)), pixelSprite("dolphin", 3));
+// Someone pops up in the bottom-right corner, says one line and ducks away.
+function cornerPeek(who, line) {
+  const stage = get("pixel-surprise");
+  stage.querySelectorAll(".surprise-peek").forEach((node) => node.remove());
+  const peek = element("div", `surprise-peek ${who}`);
+  peek.append(element("span", "surprise-bubble", line), who === "dolphin" ? pixelSprite("dolphin", 3) : fingerCast[who]());
   peek.addEventListener("animationend", (event) => {
     if (event.target === peek) peek.remove();
   });
-  get("pixel-surprise").append(peek);
+  stage.append(peek);
   playSlowly(peek);
+}
+
+// Now and then after a typo, somebody turns up to say it happens to them too, or to make an empty threat.
+// After a finish with typos, somebody says it went fine. daniel-banter.js adds most of the lines.
+const typoVisitors = typoLines.map((line) => ["dolphin", line]);
+const finishCheers = [];
+let typoVisitAt = -Infinity;
+const peeksAllowed = () => settings.festive === "pixel" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+function typoVisit() {
+  if (!peeksAllowed() || performance.now() - typoVisitAt < 25000 || !chance(.25)) return;
+  typoVisitAt = performance.now();
+  cornerPeek(...pick(typoVisitors));
 }
 
 // Every so often a dolphin leaps out of a lava pool beside the page and says something silly.
@@ -613,7 +626,10 @@ new MutationObserver(() => {
 function noteFinish(flawless) {
   dismissFingerCheck();
   flawlessStreak = flawless ? flawlessStreak + 1 : 0;
-  if (!flawless) return;
+  if (!flawless) {
+    if (peeksAllowed() && finishCheers.length) cornerPeek(...pick(finishCheers));
+    return;
+  }
   pixelSurprise();
   spinSlotKeys(flawlessStreak % 5 === 0);
 }
