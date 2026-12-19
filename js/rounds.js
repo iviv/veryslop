@@ -29,7 +29,7 @@ function startRound(moveFocus = true) {
     pending: [], deleted: 0, pileSizes: [],
     misses: new Map(), lastWrong: null,
     // Timing: the gaps between correct keys (timing.js), and the race-your-best marker.
-    gaps: [], lastCorrectAt: null, lastTyped: null, ghost: null, ghostCell: null, typeable: null,
+    gaps: [], lastCorrectAt: null, lastTyped: null, ghost: null, typeable: null,
     // Code is typed line by line; `auto` holds the indentation positions the cursor skips.
     code: !!code, auto: code ? indentPositions(code.text) : new Set()
   };

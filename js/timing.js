@@ -112,8 +112,8 @@ function slowestPairOf(gaps) {
 }
 
 // ---- Race your best ----------------------------------------------------------------
-// A marker moves through the prompt at your best pace for the exercise: the best wpm of a run at the pass mark
-// or better, or a sprint's best time. It sets off with your first key and stops whenever the clock does.
+// A thin bar glides along under the prompt at your best pace for the exercise: the best wpm of a run at the pass
+// mark or better, or a sprint's best time. It sets off with your first key and stops whenever the clock does.
 
 // Where personal bests are kept: per course drill, per practice type, and per focus for text.
 function bestKeyFor(target = round) {
@@ -140,7 +140,7 @@ function renderGhost() {
   const speed = round.ghost;
   const show = !!speed && welcomePanel.hidden;
   stat.hidden = !show;
-  let cell = null;
+  let at = null;
   if (show) {
     const label = get("ghost-label");
     const value = get("ghost-value");
@@ -151,20 +151,48 @@ function renderGhost() {
       stat.classList.remove("ahead", "behind");
     } else {
       const total = typeableTotal();
-      const ghostKeys = Math.floor(activeTime() * speed);
+      const exact = activeTime() * speed;
+      const ghostKeys = Math.floor(exact);
       const lead = typedSoFar() - ghostKeys;
       label.textContent = lead > 0 ? "keys ahead" : lead < 0 ? "keys behind" : "on best pace";
       value.textContent = String(Math.abs(lead));
       stat.classList.toggle("ahead", lead > 0);
       stat.classList.toggle("behind", lead < 0);
-      if (round.endedAt === null && ghostKeys < total) {
-        round.typeable ??= [...round.characters].map((_, index) => index).filter((index) => !round.auto.has(index));
-        cell = round.cells[round.typeable[ghostKeys]];
-      }
+      if (round.endedAt === null && ghostKeys < total) at = exact;
     }
   }
-  if (cell === round.ghostCell) return;
-  round.ghostCell?.classList.remove("ghost");
-  cell?.classList.add("ghost");
-  round.ghostCell = cell;
+  placeGhostBar(at);
+}
+
+// The bar runs under the line the best pace has reached, from the start of that line to the exact spot, part way
+// through a key. While the clock runs it's redrawn every frame, so it moves smoothly instead of key by key.
+let ghostFrame = null;
+function placeGhostBar(at) {
+  const prompt = get("prompt");
+  let bar = prompt.querySelector(".ghost-bar");
+  if (at === null) {
+    bar?.remove();
+    return;
+  }
+  round.typeable ??= [...round.characters].map((_, index) => index).filter((index) => !round.auto.has(index));
+  const index = Math.floor(at);
+  const cell = round.cells[round.typeable[index]];
+  if (!cell) return bar?.remove();
+  if (!bar) {
+    bar = element("span", "ghost-bar");
+    bar.setAttribute("aria-hidden", "true");
+    prompt.append(bar);
+  }
+  let first = index;
+  while (first > 0 && round.cells[round.typeable[first - 1]]?.offsetTop === cell.offsetTop) first--;
+  const start = round.cells[round.typeable[first]];
+  const left = start.offsetLeft;
+  const right = cell.offsetLeft + cell.offsetWidth * (at - index);
+  bar.style.cssText = `left: ${left}px; top: ${cell.offsetTop + cell.offsetHeight + 2}px; width: ${Math.max(0, right - left)}px`;
+  if (ghostFrame === null && round.lastKeyAt !== null && round.endedAt === null) {
+    ghostFrame = requestAnimationFrame(() => {
+      ghostFrame = null;
+      if (round.ghost && round.lastKeyAt !== null && round.endedAt === null) renderGhost();
+    });
+  }
 }
