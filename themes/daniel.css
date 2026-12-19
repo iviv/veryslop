@@ -1,4 +1,6 @@
 /* Block world, Daniel's theme (data-festive="pixel"): typing "daniel" turns it on. */
+/* Tiny5: blocky but clear. (Pixelify Sans was nicer to look at, but its bold B read as G, C as O and "fi" as A.) */
+:root { --pixel-font: "Tiny5", ui-monospace, monospace; }
 /* Block world: square pixel UI, a grass top bar, lava, and flying sprites */
 :root[data-festive="pixel"] {
   --lava-tile: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%270%27%20y%3D%270%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%270%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23c23412%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%270%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%270%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%270%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%270%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%274%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%274%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%274%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23c23412%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%274%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffd83a%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%274%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23c23412%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%278%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffb020%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%278%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23c23412%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%278%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%278%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffd83a%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%278%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%278%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23c23412%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%2712%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffd83a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2712%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2712%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2712%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffd83a%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%2712%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2712%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%2716%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23c23412%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2716%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2716%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffb020%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2716%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffd83a%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2716%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%2720%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ff8c1a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2720%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%278%27%20y%3D%2720%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffb020%27%2F%3E%3Crect%20x%3D%2712%27%20y%3D%2720%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23e2501b%27%2F%3E%3Crect%20x%3D%2716%27%20y%3D%2720%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffd83a%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2720%27%20width%3D%274%27%20height%3D%274%27%20fill%3D%27%23ffb020%27%2F%3E%3C%2Fsvg%3E");
@@ -107,7 +109,7 @@
 :root[data-festive="pixel"] .card:not(.keyboard-card), :root[data-festive="pixel"]:not([data-layout="focus"]) .keyboard-card { border: 2px solid var(--pixel-edge); }
 :root[data-festive="pixel"] .button:not(.primary):not(.ghost) { box-shadow: inset 0 -3px 0 rgb(0 0 0 / 12%); }
 :root[data-festive="pixel"] .button.primary { box-shadow: inset 0 -4px 0 var(--accent-shadow); }
-:root[data-festive="pixel"] :is(.brand, .page-title, .card-title, .result-title, .stat dd, .result-unit, .map-title, .welcome-title) { font-family: "Pixelify Sans", var(--mono); }
+:root[data-festive="pixel"] :is(.brand, .page-title, .card-title, .result-title, .stat dd, .result-unit, .map-title, .welcome-title) { font-family: var(--pixel-font); font-weight: 400; }
 :root[data-festive="pixel"] :is(.festive-lights, .festive-bokeh) { display: none; }
 .pixel-icon { width: 26px; height: 20px; flex: none; }
 
@@ -119,13 +121,13 @@
    The chosen option turns grass green with the bevel flipped, so it looks pressed in. */
 :root[data-festive="pixel"] .brand { color: #fff; text-shadow: 2px 2px 0 rgb(0 0 0 / 35%); }
 :root[data-festive="pixel"][data-cheats] .brand::after {
-  content: "CHEATS ON"; margin-left: 4px; padding: 4px 7px; font: 700 11px/1 "Pixelify Sans", var(--mono); letter-spacing: .05em;
+  content: "CHEATS ON"; margin-left: 4px; padding: 4px 7px; font: 400 11px/1 var(--pixel-font); letter-spacing: .05em;
   color: #fff; text-shadow: none; background: #c23412; box-shadow: inset 2px 2px 0 #ff6a4a, inset -2px -2px 0 #7a1a08, 0 0 0 2px #1e1e1e;
 }
 :root[data-festive="pixel"] .brand-mark { box-shadow: inset 2px 2px 0 rgb(255 255 255 / 30%), inset -2px -2px 0 rgb(0 0 0 / 30%), 0 0 0 2px #1e1e1e; }
 :root[data-festive="pixel"] .topbar .segmented { gap: 2px; padding: 2px; background: #1e1e1e; box-shadow: none; }
 :root[data-festive="pixel"] .topbar :is(.segment, .button, .focus-button) {
-  border: 0; background: #8f8f8f; color: #fff; font-family: "Pixelify Sans", var(--mono); font-size: 13px; font-weight: 600;
+  border: 0; background: #8f8f8f; color: #fff; font-family: var(--pixel-font); font-size: 13px; font-weight: 400;
   text-shadow: 2px 2px 0 rgb(0 0 0 / 45%); box-shadow: inset 2px 2px 0 #c9c9c9, inset -2px -2px 0 #565656;
 }
 :root[data-festive="pixel"] .topbar :is(.button, .focus-button) { box-shadow: inset 2px 2px 0 #c9c9c9, inset -2px -2px 0 #565656, 0 0 0 2px #1e1e1e; }
@@ -140,7 +142,7 @@
 :root[data-festive="pixel"] .topbar .focus-label { opacity: .8; }
 /* The focus menu opens as a stone panel */
 :root[data-festive="pixel"] .focus-list { border: 0; background: #c6c6c6; box-shadow: inset 2px 2px 0 #f0f0f0, inset -2px -2px 0 #6a6a6a, 0 0 0 2px #1e1e1e, 6px 6px 0 rgb(0 0 0 / 30%); }
-:root[data-festive="pixel"] .focus-option-name { color: #1e1e1e; font-family: "Pixelify Sans", var(--mono); }
+:root[data-festive="pixel"] .focus-option-name { color: #1e1e1e; font-family: var(--pixel-font); font-weight: 400; }
 :root[data-festive="pixel"] .focus-option-meta { color: #4a4a4a; }
 :root[data-festive="pixel"] .focus-option:is(:hover, :focus) { background: #b0b0b0; }
 :root[data-festive="pixel"] .focus-option[aria-selected="true"] { background: #4f9a2c; }
@@ -151,7 +153,7 @@
 /* Scene: sky-to-grass backdrop, sprite wallpaper, ground with lava pools, lavafalls in the side margins */
 :root[data-festive="pixel"] .festive-scene[data-scene="pixel"] { display: block; }
 .pixel-doodles { image-rendering: pixelated; }
-.pixel-sign-text { font: 700 13px "Pixelify Sans", ui-monospace, monospace; fill: #3d2a14; letter-spacing: .04em; }
+.pixel-sign-text { font: 400 13px var(--pixel-font); fill: #3d2a14; letter-spacing: .04em; }
 .pixel-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: var(--ground-tile) 0 0 / 48px 72px repeat-x; }
 .pixel-pool { position: absolute; bottom: 0; height: 30px; background: var(--lava-tile) 0 0 / 24px 24px; box-shadow: 0 0 26px 8px var(--lava-glow); }
 .pixel-pool.left { left: calc(var(--margin-center) - 70px); width: 140px; }
@@ -215,7 +217,7 @@
 .pixel-surprise svg { display: block; overflow: visible; }
 .surprise-toast {
   top: 15vh; left: 50%; translate: -50% 0; padding: 10px 18px; white-space: nowrap;
-  font: 700 38px/1 "Pixelify Sans", ui-monospace, monospace; letter-spacing: .04em; color: #ffd83a;
+  font: 400 38px/1 var(--pixel-font); letter-spacing: .04em; color: #ffd83a;
   background: #2b2b2b; box-shadow: 0 0 0 4px #ffd83a, 8px 8px 0 4px rgb(0 0 0 / 30%);
   animation: surprise-toast 4.6s steps(22) forwards;
 }
@@ -223,7 +225,7 @@
 .surprise-runner.leftward { animation-name: surprise-run-left; }
 .surprise-bubble {
   position: absolute; bottom: 100%; left: 50%; translate: -50% -8px; padding: 4px 8px; white-space: nowrap;
-  font: 700 16px/1 "Pixelify Sans", ui-monospace, monospace; color: #2b2b2b; background: #fff; box-shadow: 0 0 0 3px #2b2b2b;
+  font: 400 16px/1 var(--pixel-font); color: #2b2b2b; background: #fff; box-shadow: 0 0 0 3px #2b2b2b;
 }
 .surprise-hop { animation: surprise-hop .42s steps(2) infinite alternate; }
 .surprise-bounce { transform-origin: 50% 100%; animation: surprise-bounce 1.25s steps(16) infinite; }
@@ -313,13 +315,13 @@
 @keyframes surprise-ender { 0%, 100% { opacity: 0; } 2%, 98% { opacity: 1; } }
 .surprise-timed { animation: surprise-say var(--say-dur, 2s) linear var(--say-at, 0s) both; }
 .surprise-bubble.wrap { white-space: normal; width: max-content; max-width: var(--wrap, 160px); text-align: center; line-height: 1.15; }
-.surprise-say { padding: 4px 8px; font: 700 16px/1.15 "Pixelify Sans", ui-monospace, monospace; color: #2b2b2b; background: #fff; box-shadow: 0 0 0 3px #2b2b2b; text-align: center; }
+.surprise-say { padding: 4px 8px; font: 400 16px/1.15 var(--pixel-font); color: #2b2b2b; background: #fff; box-shadow: 0 0 0 3px #2b2b2b; text-align: center; }
 .surprise-bob { animation: pixel-hover .7s steps(4) infinite alternate; }
 .surprise-wall { animation: surprise-shake .12s steps(2) var(--shake-at) 9 both; }
 .surprise-brick { animation: surprise-brick 2.4s var(--break-at) both; }
 .surprise-walk { left: 0; top: var(--top); animation: surprise-wallwalk var(--dur) linear var(--delay, 0s) both; }
 .surprise-pop {
-  font: 700 46px/1 "Pixelify Sans", ui-monospace, monospace; color: #ffd83a; letter-spacing: .04em;
+  font: 400 46px/1 var(--pixel-font); color: #ffd83a; letter-spacing: .04em;
   text-shadow: 3px 0 #2b2b2b, -3px 0 #2b2b2b, 0 3px #2b2b2b, 0 -3px #2b2b2b, 6px 6px 0 rgb(0 0 0 / 30%);
   translate: -50% -50%; animation: surprise-pop 1.4s steps(10) var(--pop-at) both;
 }
@@ -433,8 +435,8 @@
 .finger-check-who.dolphin svg { rotate: 14deg; }
 .finger-check-say {
   position: relative; max-width: 380px; margin-bottom: 20px; padding: 9px 12px 10px; transform-origin: left bottom;
-  font: 700 16px/1.3 "Pixelify Sans", ui-monospace, monospace; color: #2b2b2b; background: #fff;
-  /* The pixel font's "fi" ligature reads like a capital A ("Angers") */
+  font: 400 16px/1.3 var(--pixel-font); color: #2b2b2b; background: #fff;
+  /* Pixel fonts can turn "fi" into one shape */
   font-variant-ligatures: none;
   box-shadow: 0 0 0 3px #2b2b2b, 7px 7px 0 3px rgb(0 0 0 / 28%);
 }

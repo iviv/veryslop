@@ -19,7 +19,7 @@ function applyFestiveTheme() {
   if (settings.festive) dataset.festive = settings.festive;
   else delete dataset.festive;
   // The block world theme uses a pixel font for headings; it falls back to monospace when offline.
-  if (settings.festive === "pixel" && !document.getElementById("pixel-font")) { const link = document.createElement("link"); link.id = "pixel-font"; link.rel = "stylesheet"; link.href = "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap"; document.head.append(link); }
+  if (settings.festive === "pixel" && !document.getElementById("pixel-font")) { const link = document.createElement("link"); link.id = "pixel-font"; link.rel = "stylesheet"; link.href = "https://fonts.googleapis.com/css2?family=Tiny5&display=swap"; document.head.append(link); }
   for (const [button, theme, name] of festiveToggles) {
     const on = settings.festive === theme;
     button.setAttribute("aria-pressed", String(on));
