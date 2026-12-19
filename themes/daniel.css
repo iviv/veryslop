@@ -1,5 +1,6 @@
 /* Block world, Daniel's theme (data-festive="pixel"): typing "daniel" turns it on. */
-/* Tiny5: blocky but clear. (Pixelify Sans was nicer to look at, but its bold B read as G, C as O and "fi" as A.) */
+/* Tiny5: blocky but clear in capitals, crisp at multiples of 8px. (Pixelify Sans read B as G and C as O.)
+   Its lowercase is hard to read, so only text in capitals uses it. */
 :root { --pixel-font: "Tiny5", ui-monospace, monospace; }
 /* Block world: square pixel UI, a grass top bar, lava, and flying sprites */
 :root[data-festive="pixel"] {
@@ -103,13 +104,13 @@
   --float-opacity: .85;
 }
 
-/* Square corners, chunky edges and hard shadows everywhere; headings in a pixel font */
+/* Square corners, chunky edges and hard shadows everywhere. The interface keeps its own font; only the game's
+   signs, bubbles and banners, all in capitals, use the pixel font. */
 :root[data-festive="pixel"] body *, :root[data-festive="pixel"] body *::before, :root[data-festive="pixel"] body *::after { border-radius: 0 !important; }
 :root[data-festive="pixel"] progress::-webkit-progress-bar, :root[data-festive="pixel"] progress::-webkit-progress-value { border-radius: 0; }
 :root[data-festive="pixel"] .card:not(.keyboard-card), :root[data-festive="pixel"]:not([data-layout="focus"]) .keyboard-card { border: 2px solid var(--pixel-edge); }
 :root[data-festive="pixel"] .button:not(.primary):not(.ghost) { box-shadow: inset 0 -3px 0 rgb(0 0 0 / 12%); }
 :root[data-festive="pixel"] .button.primary { box-shadow: inset 0 -4px 0 var(--accent-shadow); }
-:root[data-festive="pixel"] :is(.brand, .page-title, .card-title, .result-title, .stat dd, .result-unit, .map-title, .welcome-title) { font-family: var(--pixel-font); font-weight: 400; }
 :root[data-festive="pixel"] :is(.festive-lights, .festive-bokeh) { display: none; }
 .pixel-icon { width: 26px; height: 20px; flex: none; }
 
@@ -121,13 +122,13 @@
    The chosen option turns grass green with the bevel flipped, so it looks pressed in. */
 :root[data-festive="pixel"] .brand { color: #fff; text-shadow: 2px 2px 0 rgb(0 0 0 / 35%); }
 :root[data-festive="pixel"][data-cheats] .brand::after {
-  content: "CHEATS ON"; margin-left: 4px; padding: 4px 7px; font: 400 11px/1 var(--pixel-font); letter-spacing: .05em;
+  content: "CHEATS ON"; margin-left: 4px; padding: 4px 7px; font: 400 16px/1 var(--pixel-font); letter-spacing: .05em;
   color: #fff; text-shadow: none; background: #c23412; box-shadow: inset 2px 2px 0 #ff6a4a, inset -2px -2px 0 #7a1a08, 0 0 0 2px #1e1e1e;
 }
 :root[data-festive="pixel"] .brand-mark { box-shadow: inset 2px 2px 0 rgb(255 255 255 / 30%), inset -2px -2px 0 rgb(0 0 0 / 30%), 0 0 0 2px #1e1e1e; }
 :root[data-festive="pixel"] .topbar .segmented { gap: 2px; padding: 2px; background: #1e1e1e; box-shadow: none; }
 :root[data-festive="pixel"] .topbar :is(.segment, .button, .focus-button) {
-  border: 0; background: #8f8f8f; color: #fff; font-family: var(--pixel-font); font-size: 13px; font-weight: 400;
+  border: 0; background: #8f8f8f; color: #fff; font-weight: 600;
   text-shadow: 2px 2px 0 rgb(0 0 0 / 45%); box-shadow: inset 2px 2px 0 #c9c9c9, inset -2px -2px 0 #565656;
 }
 :root[data-festive="pixel"] .topbar :is(.button, .focus-button) { box-shadow: inset 2px 2px 0 #c9c9c9, inset -2px -2px 0 #565656, 0 0 0 2px #1e1e1e; }
@@ -142,7 +143,7 @@
 :root[data-festive="pixel"] .topbar .focus-label { opacity: .8; }
 /* The focus menu opens as a stone panel */
 :root[data-festive="pixel"] .focus-list { border: 0; background: #c6c6c6; box-shadow: inset 2px 2px 0 #f0f0f0, inset -2px -2px 0 #6a6a6a, 0 0 0 2px #1e1e1e, 6px 6px 0 rgb(0 0 0 / 30%); }
-:root[data-festive="pixel"] .focus-option-name { color: #1e1e1e; font-family: var(--pixel-font); font-weight: 400; }
+:root[data-festive="pixel"] .focus-option-name { color: #1e1e1e; }
 :root[data-festive="pixel"] .focus-option-meta { color: #4a4a4a; }
 :root[data-festive="pixel"] .focus-option:is(:hover, :focus) { background: #b0b0b0; }
 :root[data-festive="pixel"] .focus-option[aria-selected="true"] { background: #4f9a2c; }
@@ -153,7 +154,7 @@
 /* Scene: sky-to-grass backdrop, sprite wallpaper, ground with lava pools, lavafalls in the side margins */
 :root[data-festive="pixel"] .festive-scene[data-scene="pixel"] { display: block; }
 .pixel-doodles { image-rendering: pixelated; }
-.pixel-sign-text { font: 400 13px var(--pixel-font); fill: #3d2a14; letter-spacing: .04em; }
+.pixel-sign-text { font: 400 16px var(--pixel-font); fill: #3d2a14; letter-spacing: .04em; }
 .pixel-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: var(--ground-tile) 0 0 / 48px 72px repeat-x; }
 .pixel-pool { position: absolute; bottom: 0; height: 30px; background: var(--lava-tile) 0 0 / 24px 24px; box-shadow: 0 0 26px 8px var(--lava-glow); }
 .pixel-pool.left { left: calc(var(--margin-center) - 70px); width: 140px; }
@@ -217,7 +218,7 @@
 .pixel-surprise svg { display: block; overflow: visible; }
 .surprise-toast {
   top: 15vh; left: 50%; translate: -50% 0; padding: 10px 18px; white-space: nowrap;
-  font: 400 38px/1 var(--pixel-font); letter-spacing: .04em; color: #ffd83a;
+  font: 400 40px/1 var(--pixel-font); letter-spacing: .04em; color: #ffd83a;
   background: #2b2b2b; box-shadow: 0 0 0 4px #ffd83a, 8px 8px 0 4px rgb(0 0 0 / 30%);
   animation: surprise-toast 4.6s steps(22) forwards;
 }
@@ -321,7 +322,7 @@
 .surprise-brick { animation: surprise-brick 2.4s var(--break-at) both; }
 .surprise-walk { left: 0; top: var(--top); animation: surprise-wallwalk var(--dur) linear var(--delay, 0s) both; }
 .surprise-pop {
-  font: 400 46px/1 var(--pixel-font); color: #ffd83a; letter-spacing: .04em;
+  font: 400 48px/1 var(--pixel-font); color: #ffd83a; letter-spacing: .04em;
   text-shadow: 3px 0 #2b2b2b, -3px 0 #2b2b2b, 0 3px #2b2b2b, 0 -3px #2b2b2b, 6px 6px 0 rgb(0 0 0 / 30%);
   translate: -50% -50%; animation: surprise-pop 1.4s steps(10) var(--pop-at) both;
 }
@@ -435,12 +436,10 @@
 .finger-check-who.dolphin svg { rotate: 14deg; }
 .finger-check-say {
   position: relative; max-width: 380px; margin-bottom: 20px; padding: 9px 12px 10px; transform-origin: left bottom;
-  font: 400 16px/1.3 var(--pixel-font); color: #2b2b2b; background: #fff;
-  /* Pixel fonts can turn "fi" into one shape */
-  font-variant-ligatures: none;
+  font: 600 15px/1.4 var(--sans); color: #2b2b2b; background: #fff;
   box-shadow: 0 0 0 3px #2b2b2b, 7px 7px 0 3px rgb(0 0 0 / 28%);
 }
-.finger-check-title { display: block; margin-bottom: 4px; font-size: 13px; letter-spacing: .08em; color: #c23412; }
+.finger-check-title { display: block; margin-bottom: 4px; font: 400 16px/1 var(--pixel-font); letter-spacing: .08em; color: #c23412; }
 /* The speech trail: two blocks, smaller toward the speaker */
 .finger-check-say::before, .finger-check-say::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 3px #2b2b2b; }
 .finger-check-say::before { left: -17px; bottom: 10px; width: 8px; height: 8px; }

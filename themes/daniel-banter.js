@@ -134,3 +134,9 @@ for (const [who, lines] of Object.entries(moreBanter)) {
   lines.slice(0, 5).forEach(([line]) => typoVisitors.push([who, line]));
   lines.slice(5).forEach(([line]) => finishCheers.push([who, line]));
 }
+
+// The Creeper and the Ocelot (daniel-creeper.js, daniel-ocelot.js).
+creeperBanter.forEach((line) => typoVisitors.push(["creeper", line]));
+creeperCheers.forEach((line) => finishCheers.push(["creeper", line]));
+ocelotBanter.forEach((line) => typoVisitors.push(["ocelot", line]));
+ocelotCheers.forEach((line) => finishCheers.push(["ocelot", line]));

@@ -13,6 +13,8 @@ const takeDanielTip = shuffledBag([
   "Daniel secret: feeling brave? Type CHAOS.",
   "Daniel secret: type ENDER. Try not to stare.",
   "Daniel secret: type GHAST. It will be SO thrilled. (It won't.)",
+  "Daniel secret: type CREEPER. Bring tissues.",
+  "Daniel secret: type SMART or OCELOT for a fun fact.",
   "Finish with zero typos and something silly happens."
 ]);
 
