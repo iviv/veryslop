@@ -462,6 +462,8 @@
 .finger-check-who svg { display: block; overflow: visible; }
 /* A pose cut from the cast sheet (spriteFrame in daniel.js) must keep cropping to its own cell. */
 svg.cast-frame { overflow: hidden !important; image-rendering: auto; }
+/* The cast walkers are canvases (castWalker in daniel.js), laid out like the sprites they replace. */
+canvas.cast-sprite { display: block; image-rendering: auto; }
 /* Nose up, toward the bubble (it's mirrored to face right) */
 .finger-check-who.dolphin svg { rotate: 14deg; }
 .finger-check-say {

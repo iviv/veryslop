@@ -51,7 +51,7 @@ const castFrames = {};
   }
   castFrames.sheet = [column * 2, y];
   document.querySelector(".pixel-doodles defs").insertAdjacentHTML("beforeend",
-    `<image id="p-cast" href="${castSheet}" width="${column * 2}" height="${y}"/>${frames}`);
+    `<image id="p-cast" style="image-rendering: auto" href="${castSheet}" width="${column * 2}" height="${y}"/>${frames}`);
 })();
 
 // One frame of a sprite. Most are a <use> of the vector art in the defs. A pose from the cast sheet gets its
@@ -221,7 +221,78 @@ function facingRight(node) {
   return flip;
 }
 
+// How each member of the cast moves on top of its two poses, in sprite units and seconds: walkers rise a little
+// in the middle of every step, and the floaters (ghast, blaze) drift up and down on a slow wave of their own.
+const castMotion = {
+  ocelot: { step: .35 }, wolf: { step: .4 }, creeper: { step: .25 }, ender: { step: .3 },
+  ghast: { float: .7, wave: 2.6 }, blaze: { float: .45, wave: 1.3, step: .1 }
+};
+const castSprites = new Set();
+let castLoop = null;
+const castImage = new Image();
+castImage.src = castSheet;
+const castReady = castImage.decode().then(() => true, () => true);
+
+// A cast member drawn on a canvas, so a pose change is one redraw of pixels that are already decoded, and nothing
+// is ever hidden and shown again (two layers swapping opacity blinked in Firefox). `frame` is how long each pose
+// holds, as in walker(). Inside the surprise stage it slows down with the rest of the scene (playSlowly).
+function castWalker(base, scale, frame) {
+  const [width, height] = spriteSizes[`${base}1`];
+  const motion = castMotion[base] ?? {};
+  const pad = Math.ceil((motion.float ?? 0) + (motion.step ?? 0)) + 1; // headroom for rising, in sprite units
+  const canvas = document.createElement("canvas");
+  canvas.className = "cast-sprite";
+  canvas.style.width = `${width * scale}px`;
+  canvas.style.height = `${(height + pad) * scale}px`;
+  canvas.style.marginTop = `${-pad * scale}px`;
+  const ratio = Math.min(3, Math.max(1, devicePixelRatio || 1));
+  canvas.width = Math.round(width * scale * ratio);
+  canvas.height = Math.round((height + pad) * scale * ratio);
+  const sprite = { canvas, base, width, height, pad, unit: scale * ratio, hold: parseFloat(frame) || .32, motion,
+    clock: Math.random() * 10, seen: false, born: performance.now(), drawn: null };
+  castSprites.add(sprite);
+  drawCast(sprite);
+  if (!castLoop) castLoop = requestAnimationFrame(tickCast);
+  return canvas;
+}
+
+function drawCast(sprite) {
+  const { canvas, base, width, height, pad, unit, hold, motion, clock } = sprite;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pose = still ? 1 : Math.floor(clock / hold) % 2 + 1;
+  // Rise and settle once per pose: highest halfway through the step, back on the ground as the feet swap.
+  let lift = still ? 0 : (motion.step ?? 0) * Math.sin(Math.PI * ((clock / hold) % 1));
+  if (!still && motion.float) lift += motion.float * (.5 + .5 * Math.sin((2 * Math.PI * clock) / motion.wave));
+  const y = Math.round((pad - lift) * unit * 4) / 4;
+  const key = `${pose} ${y}`;
+  if (key === sprite.drawn || !castImage.complete || !castImage.naturalWidth) return;
+  const [sx, sy] = castFrames[`${base}${pose}`];
+  const k = castImage.naturalWidth / castFrames.sheet[0];
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(castImage, sx * k, sy * k, width * k, height * k, 0, y, width * unit, height * unit);
+  sprite.drawn = key;
+}
+
+let castLast = null;
+function tickCast(now) {
+  const dt = castLast === null ? 0 : Math.min(.1, (now - castLast) / 1000);
+  castLast = now;
+  for (const sprite of castSprites) {
+    if (sprite.canvas.isConnected) sprite.seen = true;
+    else if (sprite.seen || now - sprite.born > 3000) { castSprites.delete(sprite); continue; }
+    sprite.clock += dt * (sprite.canvas.closest(".pixel-surprise") ? sceneSpeed : 1);
+    drawCast(sprite);
+  }
+  castLoop = castSprites.size ? requestAnimationFrame(tickCast) : null;
+  if (!castLoop) castLast = null;
+}
+castReady.then(() => castSprites.forEach(drawCast));
+
 const walker = (base, scale, frame = ".32s") => {
+  if (castMotion[base]) return castWalker(base, scale, frame);
   const sprite = pixelSprite(base, scale, [`${base}1`, `${base}2`]);
   sprite.style.setProperty("--frame", frame);
   return sprite;
