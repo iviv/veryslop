@@ -13,6 +13,49 @@ function itemsOf(unit) {
 const courseLesson = (id, name, drills, check = drills) => ({ id, name, drills, check });
 const numbered = (unitId, from, to) => Array.from({ length: to - from + 1 }, (_, index) => `${unitId}-${from + index}`);
 
+// New letters, one key at a time: each key gets its own short ladder of drills before the lesson mixes it
+// with anything else. `keys` lists [key, pairs and tiny words] in teaching order; the words use only keys
+// taught by then. Returns the "New letters" unit and each key's drill refs, for the lessons to place.
+const homeKeyOf = { q: "a", a: "a", z: "a", w: "s", s: "s", x: "s", e: "d", d: "d", c: "d", r: "f", t: "f", f: "f", g: "f", v: "f", b: "f",
+  y: "j", u: "j", h: "j", j: "j", n: "j", m: "j", i: "k", k: "k", ",": "k", o: "l", l: "l", ".": "l", p: ";", ";": ";", "/": ";" };
+function newKeysUnit(keys) {
+  const left = new Set("qwertasdfgzxcvb");
+  const drills = [];
+  const refs = {};
+  const reach = (key) => `${homeKeyOf[key]}${key}${homeKeyOf[key]}`;
+  keys.forEach(([key, words], index) => {
+    const home = homeKeyOf[key];
+    const label = (k) => (keyName(k) === k ? k.toUpperCase() : keyName(k));
+    const capital = (text) => text[0].toUpperCase() + text.slice(1);
+    const name = label(key);
+    // Two home keys on the same hand and two on the other, never the key's own home key or the pinky.
+    const same = [...(left.has(key) ? "fds" : "jkl")].filter((partner) => partner !== home).slice(0, 2);
+    const other = [...(left.has(key) ? "jk" : "fd")];
+    const previous = keys[index - 1]?.[0];
+    const steps = [
+      // Find and reach are where the key is learned, so they ask for a clean run (see `gate`).
+      { title: `Find ${name}`, prompt: `${key} ${key} ${key} ${key}`, gate: true },
+      { title: `Reach for ${name} and back`, prompt: `${reach(key)} ${reach(key)} ${key}${home}${key} ${key}${home}${key}`, gate: true },
+      { title: `${capital(name)} with home keys`, prompt: [...same, ...other].map((partner) => `${partner}${key} ${key}${partner}`).join(" ") },
+      { title: `${capital(name)} in pairs and words`, prompt: words }
+    ];
+    if (previous) {
+      steps.push({ title: `${capital(label(previous))} and ${name} together`, prompt: `${reach(previous)} ${reach(key)} ${previous}${key} ${key}${previous}` });
+    }
+    refs[key] = steps.map((_, step) => `letters-${drills.length + step + 1}`);
+    drills.push(...steps);
+  });
+  return {
+    unit: {
+      id: "letters", name: "New letters", short: "New letters", practice: false,
+      instruction: "One new key at a time: find it, reach for it and come back, pair it with keys you know, then type it in words.",
+      drills
+    },
+    // The ladders of these keys, in teaching order.
+    ladders: (...list) => list.flatMap((key) => refs[key])
+  };
+}
+
 // Kept so progress from the earlier 100-drill course carries over where the same run still exists.
 const legacyRuns = [
   "27", "80", "4=", "`9", "-3", "518", "0-=", "`46", "907", "2=5", "1638", "29-4", "5`07", "=372", "9086",
@@ -207,6 +250,7 @@ function numberRowCourse() {
 }
 
 function homeRowCourse() {
+  const letters = newKeysUnit([["g", "ga ag gl lg gal gas lag jag"], ["h", "ha ah sh hs has had ash dash half"]]);
   return {
     id: "home", name: "Home row",
     text: { name: "Home-row words", short: "Words", kind: "words", list: homeWords },
@@ -246,12 +290,15 @@ function homeRowCourse() {
         id: "rhythm", name: "Rhythm", short: "Rhythm",
         instruction: "Each word appears twice. Type the second one a little faster than the first.",
         drills: sampledDrills(homeWords, 24, 4, 303, (n) => `Rhythm ${n}`, (items) => items.flatMap((word) => [word, word]).join(" "))
-      }
+      },
+      letters.unit
     ],
     // Words arrive as soon as the keys allow, and doubled words (rhythm) run through the word lessons.
     lessons: [
       courseLesson("keys", "Find the home keys", ["keys-1", "keys-2", "keys-3", "keys-4", "words-27", "words-28", "keys-16"]),
-      courseLesson("reach", "Reach for G and H", ["keys-5", "keys-6", "keys-7", "words-30", "words-31", "keys-10", "keys-11"]),
+      // G and H each get their own ladder; the checkpoint still draws on the original drills.
+      courseLesson("reach", "Reach for G and H", [...letters.ladders("g", "h"), "words-30", "words-31", "keys-10", "keys-11"],
+        ["keys-5", "keys-6", "keys-7", "words-30", "words-31", "keys-10", "keys-11"]),
       courseLesson("words", "Type home-row words", ["words-29", "words-1", "rhythm-1", "words-2", "rhythm-2", "words-3", "keys-24"]),
       courseLesson("phrases", "Type short home-row phrases", ["phrases-1", "rhythm-3", "phrases-2", "phrases-3", "rhythm-4"])
     ]
@@ -261,6 +308,13 @@ function homeRowCourse() {
 function topRowCourse() {
   const shortWords = topWords.filter((word) => word.length <= 4);
   const longWords = topWords.filter((word) => word.length >= 5);
+  const letters = newKeysUnit([
+    ["r", "ra ar fr rf far jar lard hard shark"], ["u", "us su ur ru rug fur jug hug dull"],
+    ["e", "er re ed de red she sea fee led"], ["i", "is if id ri kid lid ride hire fire"],
+    ["t", "th te it at the tea set kite this"], ["y", "ya ye ay ky yes say day key try"],
+    ["w", "we wa aw sw saw few wet law what"], ["o", "or of do so too old for who work"],
+    ["q", "qu qui quit quiet quote equal squad quest"], ["p", "pa ap up op pit top pie pop paper"]
+  ]);
   return {
     id: "top", name: "Top row", text: { name: "Top-row words", short: "Words", kind: "words", list: topWords },
     units: [
@@ -282,6 +336,7 @@ function topRowCourse() {
           ["Words with q and p", "up top quiet equal pie"]
         ].map(([title, prompt]) => ({ title, prompt }))
       },
+      letters.unit,
       {
         id: "short", name: "Short words", short: "Short words",
         instruction: "Short words from the home and top rows. Return to home row between words.",
@@ -305,9 +360,17 @@ function topRowCourse() {
       }
     ],
     lessons: [
-      courseLesson("index", "Reach up for R, U, E and I", ["keys-1", "keys-25", "keys-2", "keys-26", "keys-10", "keys-17"]),
-      courseLesson("middle", "Reach up for T, Y, W and O", ["keys-5", "keys-27", "keys-9", "keys-3", "keys-28", "keys-11", "keys-18"]),
-      courseLesson("corners", "Reach the corners: Q and P", ["keys-4", "keys-29", "keys-12", "keys-6", "keys-7", "keys-8"]),
+      // Each new key gets its own ladder, which replaces the old two-key reach drill in the lesson (it stays in the
+      // library); the checkpoints still draw on the original drills.
+      courseLesson("index", "Reach up for R, U, E and I",
+        [...letters.ladders("r", "u"), "keys-25", ...letters.ladders("e", "i"), "keys-26", "keys-10", "keys-17"],
+        ["keys-1", "keys-25", "keys-2", "keys-26", "keys-10", "keys-17"]),
+      courseLesson("middle", "Reach up for T, Y, W and O",
+        [...letters.ladders("t", "y"), "keys-27", "keys-9", ...letters.ladders("w", "o"), "keys-28", "keys-11", "keys-18"],
+        ["keys-5", "keys-27", "keys-9", "keys-3", "keys-28", "keys-11", "keys-18"]),
+      courseLesson("corners", "Reach the corners: Q and P",
+        [...letters.ladders("q", "p"), "keys-29", "keys-12", "keys-6", "keys-7", "keys-8"],
+        ["keys-4", "keys-29", "keys-12", "keys-6", "keys-7", "keys-8"]),
       courseLesson("words", "Type common top-row words", ["keys-23", "keys-24", "short-1", "short-2", "long-1", "long-2"]),
       courseLesson("phrases", "Type short phrases", numbered("phrases", 25, 30), numbered("phrases", 25, 34))
     ]
@@ -315,6 +378,13 @@ function topRowCourse() {
 }
 
 function bottomRowCourse() {
+  const letters = newKeysUnit([
+    ["v", "va ve av ev vat ever have give five"], ["m", "me ma am om my mad time home move"],
+    ["b", "be ba ab ob bad bit job tube both"], ["n", "an in on en and not fun ten nine"],
+    ["c", "ca ce ic ec cat act ice face cube"], [",", "yes, no, so, ok, if, or, then, now,"],
+    ["x", "ex ax ox xi box six mix next taxi"], [".", "ok. no. yes. so it is. we go. the end."],
+    ["z", "za ze az oz zap zoo size lazy zone"], ["/", "a/b and/or yes/no on/off in/out up/down"]
+  ]);
   return {
     id: "bottom", name: "Bottom row", text: { name: "All-letter sentences", short: "Pangrams", kind: "sentences", list: pangrams },
     units: [
@@ -335,6 +405,7 @@ function bottomRowCourse() {
           ["Words with z and slash", "zebra zone size lazy and/or"]
         ].map(([title, prompt]) => ({ title, prompt }))
       },
+      letters.unit,
       {
         id: "words", name: "Bottom-row words", short: "Words",
         instruction: "Every word uses at least one bottom-row letter.",
@@ -365,9 +436,17 @@ function bottomRowCourse() {
     ],
     // Pangrams stay in the library as extra variety; the course ends with plain lowercase passages.
     lessons: [
-      courseLesson("index", "Drop down for V, M, B and N", ["keys-1", "keys-5", "keys-9", "keys-20", "keys-21", "keys-25"]),
-      courseLesson("middle", "Reach C, X, comma and period", ["keys-2", "keys-3", "keys-10", "keys-11", "keys-19", "keys-26"]),
-      courseLesson("corners", "Reach Z and slash", ["keys-4", "keys-12", "keys-22", "keys-27", "keys-6", "keys-7"]),
+      // Each new key gets its own ladder, which replaces the old two-key reach drill in the lesson (it stays in the
+      // library); the checkpoints still draw on the original drills.
+      courseLesson("index", "Drop down for V, M, B and N",
+        [...letters.ladders("v", "m"), ...letters.ladders("b", "n"), "keys-9", "keys-20", "keys-21", "keys-25"],
+        ["keys-1", "keys-5", "keys-9", "keys-20", "keys-21", "keys-25"]),
+      courseLesson("middle", "Reach C, X, comma and period",
+        [...letters.ladders("c", ","), ...letters.ladders("x", "."), "keys-10", "keys-11", "keys-19", "keys-26"],
+        ["keys-2", "keys-3", "keys-10", "keys-11", "keys-19", "keys-26"]),
+      courseLesson("corners", "Reach Z and slash",
+        [...letters.ladders("z", "/"), "keys-12", "keys-22", "keys-27", "keys-6", "keys-7"],
+        ["keys-4", "keys-12", "keys-22", "keys-27", "keys-6", "keys-7"]),
       courseLesson("words", "Type bottom-row words", ["keys-23", "keys-24", "words-1", "words-2", "words-3", "punctuation-1"]),
       courseLesson("passages", "Type a short passage", numbered("passages", 1, 3), numbered("passages", 4, 6))
     ]
@@ -592,7 +671,7 @@ for (const area of focusAreas) {
   area.path = area.lessons.flatMap((lesson) => lesson.list);
   area.drills = [...area.units.flatMap((unit) => unit.list), ...area.lessons.map((lesson) => lesson.list.at(-1))];
   drills.push(...area.drills);
-  const practiceUnits = area.units.filter((unit) => !unit.review);
+  const practiceUnits = area.units.filter((unit) => !unit.review && unit.practice !== false);
   area.pool = [...new Set(practiceUnits.flatMap((unit) => unit.items))];
   area.characters = new Set(area.pool.join(""));
   area.practiceTypes = [

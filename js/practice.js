@@ -3,7 +3,7 @@
 // ---- Practice and text generation ------------------------------------------
 
 function practiceItem(area, typeId) {
-  const units = area.units.filter((unit) => !unit.review);
+  const units = area.units.filter((unit) => !unit.review && unit.practice !== false);
   const unit = typeId === "mixed" ? pick(units) : units.find((option) => option.id === typeId);
   if (unit.generate && Math.random() < 0.5) return unit.generate();
   return pick(unit.items);

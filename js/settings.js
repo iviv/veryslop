@@ -215,3 +215,14 @@ function saveSettings() {
 const currentArea = () => areaById.get(settings.focus);
 const currentDrill = () => drillById.get(settings.drills[settings.focus]) ?? recommendedDrill(currentArea()) ?? currentArea().path[0];
 const isDone = (drill) => settings.done.includes(drill.id);
+
+// A passed checkpoint also covers its lesson's new-key ladders, so lessons passed before the ladders were
+// added, or passed after skipping ahead, stay complete.
+function markLaddersDone(lesson) {
+  for (const drill of lesson.list) {
+    if (drill.unit?.id === "letters" && !isDone(drill)) settings.done.push(drill.id);
+  }
+}
+for (const area of focusAreas) {
+  for (const lesson of area.lessons) if (isDone(lesson.list.at(-1))) markLaddersDone(lesson);
+}
