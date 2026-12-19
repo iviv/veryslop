@@ -1,5 +1,5 @@
-# Paints block world's twenty landmark wallpapers as small pixel-art PNGs (480x270), shown scaled up by
-# daniel-walls.js. Run from the repo: python3 themes/wallpapers/make-landmarks.py themes/wallpapers  (--sheet: preview)
+# Paints the original 480x270 landmark PNGs. Block world now uses separate WebP artwork in blocks/.
+# Run from the repo: python3 themes/wallpapers/make-landmarks.py themes/wallpapers  (--sheet: preview)
 # The page panels cover the middle, so each landmark stands to one side where it shows on wide screens.
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

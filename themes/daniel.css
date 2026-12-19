@@ -152,13 +152,35 @@
 :root[data-festive="pixel"][data-layout="focus"] .sidebar.open { top: 84px; max-height: calc(100vh - 100px); }
 :root[data-festive="pixel"][data-layout="dock"] :is(.prompt.prose, .prompt.long, .prompt.code) { max-height: max(5.5rem, calc(100vh - var(--dock-h, 380px) - 307px)); }
 
-/* Scene: a painted wallpaper (one of ten, changing every few minutes), the ground, and a lava
+/* Keep headings and keyboard hints legible over the detailed backgrounds. */
+:root[data-festive="pixel"] :is(.main-column, .library-page) > .page-heading,
+:root[data-festive="pixel"][data-layout="focus"] .keyboard-card {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 2px solid var(--pixel-edge);
+  padding: 4px 12px;
+}
+
+/* Scene: a wallpaper that changes every few minutes, the ground, and a lava
    pool with a stone rim in each side margin. The doodles drift in front of it all (daniel-drift.js). */
 :root[data-festive="pixel"] .festive-scene[data-scene="pixel"] { display: block; }
 .pixel-doodles { image-rendering: pixelated; }
 .pixel-sign-text { font: 400 16px var(--pixel-font); fill: #3d2a14; letter-spacing: .04em; }
 /* Two wallpaper layers: the shown one, and the next one fading in over it. Pixel art drawn small and scaled up whole. */
 .pixel-wall { position: absolute; inset: 0; background: var(--wall) 50% 100% / cover no-repeat; image-rendering: pixelated; opacity: 0; transition: opacity 4s ease-in-out; }
+/* Center the main subjects in the exposed margins. Most are 10% in from the edges.
+   Keep the panoramic crop on smaller screens where the page covers both sides. */
+@media (min-width: 1200px) and (min-aspect-ratio: 4/3) {
+  .pixel-wall.landmark {
+    --scene-width: max(100vw, (50vw - var(--margin-center)) / (.5 - var(--subject-inset, .1)));
+    background-size: var(--scene-width) max(100%, var(--scene-width) / 2);
+    background-position: center;
+  }
+  [data-layout="focus"] .pixel-wall.landmark { --margin-center: calc((100vw - 1000px) / 4); }
+  .pixel-wall[data-wall="bigben"] { --subject-inset: .06; }
+  .pixel-wall:is([data-wall="liberty"], [data-wall="empire"], [data-wall="kremlin"], [data-wall="goldengate"]) { --subject-inset: .08; }
+  .pixel-wall:is([data-wall="parthenon"], [data-wall="colosseum"], [data-wall="sydney"], [data-wall="moai"], [data-wall="taj"]) { --subject-inset: .125; }
+  .pixel-wall[data-wall="fuji"] { --subject-inset: .145; }
+}
 .pixel-wall.shown { opacity: 1; }
 /* In dark mode the daytime pictures are dimmed; the night and cave ones are already dark. */
 :root[data-festive="pixel"][data-theme="dark"] .pixel-wall:not(.dark) { filter: brightness(.5) saturate(.85); }
@@ -192,6 +214,7 @@
 .pixel-rider { display: block; width: 45px; height: 48px; transform: translateX(-80px); }
 
 @media (prefers-reduced-motion: no-preference) {
+  .pixel-wall.quick { transition-duration: .35s; }
   :root[data-festive="pixel"] .festive-item.pixel { animation-timing-function: steps(360); }
   :root[data-festive="pixel"] .festive-item.pixel.arrow { animation-name: pixel-arrow; animation-timing-function: linear; }
   .pixel-flip { transform-box: fill-box; transform-origin: center; animation: pixel-flip 1.6s steps(4) infinite; }
