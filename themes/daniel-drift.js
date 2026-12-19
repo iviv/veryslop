@@ -1,15 +1,47 @@
 "use strict";
 
-// Block world's doodles: blocks, ores, loot and critters drifting slowly across the sky. Each one turns a little as
+// Block world's doodles: blocks, ores, loot, critters and mobs drifting slowly across the sky. Each one turns a little as
 // it goes; when two meet they bump apart, squash for a moment and pick up some speed, which slowly wears off again.
 // They live in the backdrop's SVG (daniel-scene.js) and run only while block world is on and the page is visible.
 // With reduced motion they stay put.
 (() => {
   const layer = document.getElementById("pixel-drift");
   if (!layer) return;
-  const kinds = ["grass", "diamondore", "goldore", "emeraldore", "redore", "gem", "emerald", "heart", "apple", "torch",
-    "chest", "potion", "cake", "bread", "bucket", "slime", "pig", "chick", "fish", "mushroom", "flower", "star", "coin",
-    "carrot", "cookie", "sword", "pickaxe", "stonepick", "lava"];
+  // A few extra things that only show up in the sky. Each is a still picture (no walking frames).
+  const extras = {
+    tnt: [{ r: "#d8392b", R: "#8f1d14", w: "#f3efe4", k: "#1f1b18" }, [
+      "RRRRRRRRRRRR", "rrrrrrrrrrrr", "rRrrRrrRrrRr", "rRrrRrrRrrRr", "wwwwwwwwwwww", "wkkkwkwkwkkk",
+      "wwkwwkkkwwkw", "wwkwwkwkwwkw", "wwwwwwwwwwww", "rrrrrrrrrrrr", "rRrrRrrRrrRr", "RRRRRRRRRRRR"]],
+    pearl: [{ g: "#0d4a45", G: "#21887a", l: "#8fe6d4" }, [
+      "..gggg..", ".gGGGGg.", "gGlGGGGg", "gGGGGGGg", "gGGGGGGg", "gGGGGGgg", ".gGGGgg.", "..gggg.."]],
+    ingot: [{ k: "#5b5f66", i: "#e4e7eb", I: "#aeb4bc" }, [
+      "..kkkkkkkk..", ".kiiiiiiiIk.", "kiiiiiiiiIIk", "kIIIIIIIIIIk", ".kkkkkkkkkk."]],
+    goldapple: [{ y: "#ffd23f", Y: "#c98d12", w: "#fff6c4", s: "#6b4423", l: "#4caf3a" }, [
+      "....sll...", "....s.....", ".YyyYyyY..", "Yyywyyyyy.", "Yyyyyyyyy.", "Yyyyyyyyy.", "YYyyyyyyY.",
+      ".YYyyyyY..", "..YYYYY..."]],
+    snowball: [{ w: "#ffffff", b: "#b9d3ea" }, [
+      "..wwww..", ".wwwwbw.", "wwwwwwbw", "wwwwwwwb", "wbwwwwwb", "wwbwwwbb", ".wbbbbb.", "..bbbb.."]],
+    bone: [{ w: "#f1ead2", g: "#c9bfa2" }, ["gww....wwg", "wwwwwwwwww", "wwwwwwwwww", "gww....wwg"]],
+    book: [{ B: "#5a2f17", b: "#8a4a24", y: "#f2c94c", p: "#f7f1e1" }, [
+      "BBBBBBBBB.", "BbbbbbbbBp", "BbyyyyybBp", "BbbbbbbbBp", "BbbbbbbbBp", "BbbbbbbbBp", "BbbbbbbbBp",
+      "BbbbbbbbBp", "BBBBBBBBBp", ".pppppppp."]],
+    melon: [{ r: "#e8423c", k: "#1f1b18", w: "#e9f5c8", g: "#5fa83a" }, [
+      "rrrrrrrrrrrr", "rkrrrrkrrrkr", "wrrrkrrrrrrw", "gwrrrrrrrrwg", ".gwwrrrrwwg.", "..ggwwwwgg..", "....gggg...."]],
+    egg: [{ w: "#fbf3df", s: "#ddcfae" }, [
+      "..www..", ".wwwww.", ".wwwwws", "wwwwwws", "wwwwwws", "wwwwwss", "wwwwwss", ".wwwss.", "..sss.."]]
+  };
+  for (const [name, [ink, rows]] of Object.entries(extras)) addPixelSprite(name, ink, rows, [[], []]);
+  // Lots of loot and blocks, and the odd mob drifting by between them.
+  const items = ["grass", "diamondore", "goldore", "emeraldore", "redore", "brick", "lava", "gem", "emerald", "heart",
+    "apple", "torch", "chest", "potion", "cake", "bread", "bucket", "bomb", "mushroom", "flower", "star", "coin", "dcoin",
+    "carrot", "cookie", "sword", "pickaxe", "stonepick", "crown", "xp", "fish", "slime", "pig", "chick",
+    ...Object.keys(extras).map((name) => `${name}1`)];
+  const mobs = ["ghast1", "creeper1", "ocelot1", "wolf1", "ender1", "steve1", "zombie1", "blockpig1", "dolphin", "rider1"];
+  const kinds = [...items, ...items, ...mobs].filter((kind) => spriteSizes[kind]);
+  for (let i = kinds.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+  }
   const cruise = 9;        // pixels a second they settle back to
   const top = 140;         // fastest, after a run of bumps (pixels a second)
   const kick = 1.22;       // how much faster a bump leaves them
@@ -21,7 +53,8 @@
   const rand = (low, high) => low + Math.random() * (high - low);
   function make(kind) {
     const [w, h] = spriteSizes[kind] ?? [12, 12];
-    const scale = Math.round(rand(3, 5.5) * 2) / 2;
+    // Big mobs come out smaller so everything ends up roughly loot-sized.
+    const scale = Math.max(1.5, Math.round(rand(3, 5) * Math.min(1, 14 / Math.max(w, h)) * 2) / 2);
     const node = document.createElementNS("http://www.w3.org/2000/svg", "use");
     node.setAttribute("href", `#p-${kind}`);
     layer.append(node);
@@ -35,7 +68,7 @@
   function populate() {
     width = innerWidth;
     height = innerHeight;
-    const count = Math.max(16, Math.min(56, Math.round(width * height / 26000)));
+    const count = Math.max(24, Math.min(100, Math.round(width * height / 14000)));
     while (bodies.length < count) bodies.push(make(kinds[bodies.length % kinds.length]));
     while (bodies.length > count) bodies.pop().node.remove();
     // Spread them out without overlaps, trying a few spots for each.
