@@ -367,6 +367,9 @@
   69% { transform: translateY(-44vh) rotate(-12deg) scale(.45); opacity: 1; }
   79%, 100% { transform: translateY(0); opacity: 1; }
 }
+/* Ink from a startled squid (daniel-squid.js) */
+.surprise-ink { rotate: var(--turn); animation: surprise-ink 3.4s var(--at) both; }
+@keyframes surprise-ink { 0% { scale: .1; opacity: 0; } 4% { scale: 1.15; opacity: .9; } 8%, 60% { scale: 1; opacity: .9; } 100% { scale: 1; opacity: 0; } }
 /* The llama and the alpaca argue nose to nose, then storm off past each other (daniel-llamas.js) */
 .surprise-standoff { animation: surprise-standoff var(--dur) linear both; }
 @keyframes surprise-standoff { 0% { transform: translateX(var(--from)); } 14%, 90% { transform: translateX(0); } 100% { transform: translateX(var(--to)); } }

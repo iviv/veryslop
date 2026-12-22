@@ -37,7 +37,7 @@
     "apple", "torch", "chest", "potion", "cake", "bread", "bucket", "bomb", "mushroom", "flower", "star", "coin", "dcoin",
     "carrot", "cookie", "sword", "pickaxe", "stonepick", "crown", "xp", "fish", "slime", "pig", "chick",
     ...Object.keys(extras).map((name) => `${name}1`)];
-  const mobs = ["cow1", "sheep1", "polarbear1", "fish1", "llama1", "alpaca1", "ghast1", "creeper1", "ocelot1", "wolf1", "ender1", "steve1", "zombie1", "blockpig1", "dolphin", "rider1"];
+  const mobs = ["cow1", "sheep1", "polarbear1", "fish1", "llama1", "alpaca1", "squid1", "ghast1", "creeper1", "ocelot1", "wolf1", "ender1", "steve1", "zombie1", "blockpig1", "dolphin", "rider1"];
   const kinds = [...items, ...items, ...mobs].filter((kind) => spriteSizes[kind]);
   for (let i = kinds.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

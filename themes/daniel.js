@@ -9,6 +9,7 @@ const takeDanielTip = shuffledBag([
   "Daniel secret: the dolphins come when you type DOLPHIN.",
   "Daniel secret: type GARY. Gary is a dolphin. Gary is confused.",
   "Daniel secret: type LLAMA. Or ALPACA. They can't agree which.",
+  "Daniel secret: type SQUID. Bring a towel.",
   "Daniel secret: type FLOSS or DAB to start a dance-off.",
   "Daniel secret: type DISCO. The pigs brought sunglasses.",
   "Daniel secret: type PARTY to invite everybody.",
@@ -40,14 +41,14 @@ Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick
 
 // The sheet made by make-cast.mjs has two poses per row, separated by one transparent unit.
 // Keep the same frame ids for walkers, finger checks and drifting doodles.
-const castSheet = "themes/daniel-cast.webp?v=202612222230";
+const castSheet = "themes/daniel-cast.webp?v=202612222240";
 const castFrames = {};
 (() => {
   const rows = [
     ["ocelot", 19, 17], ["wolf", 19, 17], ["creeper", 11, 19],
     ["ender", 12, 30], ["ghast", 16, 18], ["blaze", 14, 17],
     ["cow", 21, 20], ["sheep", 20, 19], ["polarbear", 23, 17], ["fish", 17, 12],
-    ["llama", 19, 27], ["alpaca", 18, 22]
+    ["llama", 19, 27], ["alpaca", 18, 22], ["squid", 16, 23]
   ];
   const column = Math.max(...rows.map(([, w]) => w)) + 1;
   let y = 0, frames = "";
@@ -241,11 +242,11 @@ function facingRight(node) {
 }
 
 // How each member of the cast moves on top of its two poses, in sprite units and seconds: walkers rise a little
-// in the middle of every step, and the floaters (ghast, blaze, fish) drift up and down on a slow wave of their own.
+// in the middle of every step, and the floaters (ghast, blaze, fish, squid) drift up and down on a slow wave of their own.
 const castMotion = {
   ocelot: { step: .35 }, wolf: { step: .4 }, creeper: { step: .25 }, ender: { step: .3 },
   cow: { step: .3 }, sheep: { step: .4 }, polarbear: { step: .25 }, llama: { step: .35 }, alpaca: { step: .4 }, fish: { float: .6, wave: 1.7 },
-  ghast: { float: .7, wave: 2.6 }, blaze: { float: .45, wave: 1.3, step: .1 }
+  squid: { float: .8, wave: 2 }, ghast: { float: .7, wave: 2.6 }, blaze: { float: .45, wave: 1.3, step: .1 }
 };
 const castSprites = new Set();
 let castLoop = null;
