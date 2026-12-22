@@ -7,6 +7,8 @@ const takeDanielTip = shuffledBag([
   "Daniel secret: type OINK for pigs. Lots of pigs.",
   "Daniel secret: type ZOMBIE and watch that wall.",
   "Daniel secret: the dolphins come when you type DOLPHIN.",
+  "Daniel secret: type GARY. Gary is a dolphin. Gary is confused.",
+  "Daniel secret: type LLAMA. Or ALPACA. They can't agree which.",
   "Daniel secret: type FLOSS or DAB to start a dance-off.",
   "Daniel secret: type DISCO. The pigs brought sunglasses.",
   "Daniel secret: type PARTY to invite everybody.",
@@ -38,13 +40,14 @@ Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick
 
 // The sheet made by make-cast.mjs has two poses per row, separated by one transparent unit.
 // Keep the same frame ids for walkers, finger checks and drifting doodles.
-const castSheet = "themes/daniel-cast.webp?v=202612220600";
+const castSheet = "themes/daniel-cast.webp?v=202612222230";
 const castFrames = {};
 (() => {
   const rows = [
     ["ocelot", 19, 17], ["wolf", 19, 17], ["creeper", 11, 19],
     ["ender", 12, 30], ["ghast", 16, 18], ["blaze", 14, 17],
-    ["cow", 21, 20], ["sheep", 20, 19], ["polarbear", 23, 17], ["fish", 17, 12]
+    ["cow", 21, 20], ["sheep", 20, 19], ["polarbear", 23, 17], ["fish", 17, 12],
+    ["llama", 19, 27], ["alpaca", 18, 22]
   ];
   const column = Math.max(...rows.map(([, w]) => w)) + 1;
   let y = 0, frames = "";
@@ -104,7 +107,14 @@ const takeDolphinLine = shuffledBag([
   "SEAWEED IS JUST OCEAN SALAD", "MY FAVORITE KEY IS EEE", "WHY IS THE FLOOR SO HOT?", "I TRIED TO HIGH FIVE. NO HANDS.",
   "I HAD A FIN-TASTIC IDEA. LOST IT.", "I'M ON A SEE-FOOD DIET",
   "I'M NOT LAZY, I'M ENERGY SAVING", "MY HOMEWORK GOT WET. TRUE STORY", "I GOT A B IN SWIMMING", "IF I HAD ARMS I'D DAB",
-  "MY WI-FI IS UNDERWATER", "I'M FLUENT IN BUBBLE"
+  "MY WI-FI IS UNDERWATER", "I'M FLUENT IN BUBBLE",
+  "HAS ANYONE SEEN GARY?", "I'M GARY. I THINK.", "I THOUGHT I WAS A SUBMARINE", "MY BLOWHOLE JUST SAID A WORD",
+  "I'M ALLERGIC TO WATER. OH NO.", "WHO PUT SALT IN THE SEA?", "I GOT LOST IN A PUDDLE", "ARE LEGS HEAVY?",
+  "I MARRIED A BOAT ONCE", "THIS ISN'T MY OCEAN", "MY BEST FRIEND IS A BUCKET", "I CAN SMELL TUESDAY",
+  "I TAUGHT A CRAB TO WALK. SIDEWAYS. OOPS.", "THE MOON OWES ME A FISH", "I PUT MY HAT ON A SHARK. HIS HAT NOW.",
+  "SHRIMP ARE JUST SEA COMMAS", "UP IS JUST DOWN WITH CONFIDENCE", "I CAN FLY! NO I CAN'T! BYE!",
+  "I HAVE A MEETING WITH A CLAM", "HOW DO YOU TURN OFF THE WET?", "I WON HIDE AND SEEK. IN 2019. STILL HIDING.",
+  "MY OTHER FIN IS A FERRARI", "DO KEYBOARDS BITE? THIS ONE DID.", "I FORGOT WHY I JUMPED"
 ]);
 const typoLines = ["OOPS! ME TOO. FLIPPERS.", "TYPO? I CALL THAT JAZZ.", "THAT KEY WAS SLIPPERY", "EVEN DOLPHINS MISS KEYS",
   "SHAKE IT OFF! EEE!", "I TYPE WITH MY NOSE, SO...", "IT'S FINE. I'M WET.",
@@ -234,7 +244,7 @@ function facingRight(node) {
 // in the middle of every step, and the floaters (ghast, blaze, fish) drift up and down on a slow wave of their own.
 const castMotion = {
   ocelot: { step: .35 }, wolf: { step: .4 }, creeper: { step: .25 }, ender: { step: .3 },
-  cow: { step: .3 }, sheep: { step: .4 }, polarbear: { step: .25 }, fish: { float: .6, wave: 1.7 },
+  cow: { step: .3 }, sheep: { step: .4 }, polarbear: { step: .25 }, llama: { step: .35 }, alpaca: { step: .4 }, fish: { float: .6, wave: 1.7 },
   ghast: { float: .7, wave: 2.6 }, blaze: { float: .45, wave: 1.3, step: .1 }
 };
 const castSprites = new Set();
@@ -410,7 +420,7 @@ function flyingPigs() {
     const bob = element("div", "surprise-bob");
     bob.style.animationDelay = `${-index * .25}s`;
     bob.append(blockPig(index === 1 ? 3.2 : 2.6, { walk: false, wings: true, shades: index === 2 }));
-    const bubble = index === 0 ? pick(["WHEN PIGS FLY!", "I BELIEVE I CAN FLY", "LOOK MA, NO HANDS!", "OINK! I'M A BIRD NOW", "PLANE? NO. PIG."]) : index === 2 ? "WHEEE!" : null;
+    const bubble = index === 0 ? pick(["WHEN PIGS FLY!", "I BELIEVE I CAN FLY", "LOOK MA, NO HANDS!", "OINK! I'M A BIRD NOW", "PLANE? NO. PIG.", "WHERE ARE THE BRAKES?", "I ATE A CLOUD. NEEDS SALT."]) : index === 2 ? "WHEEE!" : null;
     return surpriseRunner(bob, { top: `${16 + index * 15}vh`, dur: 7.4 - index * .5, delay: index * .8, leftward: true, bubble });
   });
 }
@@ -434,7 +444,7 @@ const surpriseScenes = {
       const dancer = element("div", "surprise-dance");
       dancer.style.setProperty("--delay", `${-index * .2}s`);
       dancer.append(blockPig(3, { shades: true, hat: index % 2 === 1 }));
-      if (index === 1) spot.append(element("span", "surprise-bubble", pick(["OINK OINK, BABY!", "DEAL WITH IT.", "SNOUT GROOVE!", "MUD IS MY DANCE FLOOR"])));
+      if (index === 1) spot.append(element("span", "surprise-bubble", pick(["OINK OINK, BABY!", "DEAL WITH IT.", "SNOUT GROOVE!", "MUD IS MY DANCE FLOOR", "I CAN'T SEE A THING.", "WHO TURNED OFF THE SUN?"])));
       spot.append(dancer);
       return spot;
     });
@@ -453,7 +463,7 @@ const surpriseScenes = {
       drop.style.cssText = `bottom: ${index * step}px; --delay: ${index * .65}s`;
       drop.append(blockPig(scale, { walk: false, hat: index === count - 1 }));
       if (index === count - 1) {
-        const bubble = element("span", "surprise-bubble surprise-timed", pick(["I CAN SEE MY HOUSE!", "TALLEST PIG EVER!", "DON'T SNEEZE...", "WHO'S IN CHARGE HERE?"]));
+        const bubble = element("span", "surprise-bubble surprise-timed", pick(["I CAN SEE MY HOUSE!", "TALLEST PIG EVER!", "DON'T SNEEZE...", "WHO'S IN CHARGE HERE?", "WHOSE HOOF IS IN MY EAR?", "I NEED TO GO TO THE BATHROOM"]));
         bubble.style.cssText = `--say-at: ${index * .65 + 1}s; --say-dur: 2.4s`;
         drop.append(bubble);
       }
@@ -472,7 +482,7 @@ const surpriseScenes = {
       const spot = element("div");
       spot.style.cssText = `left: ${8 + index * 18}vw; top: calc(78vh - ${Math.round(height * scale)}px)`;
       const sprite = base === "vdab" ? loopSprite("vdab", [1, 2, 2, 2], scale, .3) : loopSprite(base, [1, 2, 3, 2], scale, .15);
-      if (index === 0) spot.append(element("span", "surprise-bubble", pick(["FLOSS TIME!", "MY HIPS DON'T LIE", "BRAINS? NO. MOVES."])));
+      if (index === 0) spot.append(element("span", "surprise-bubble", pick(["FLOSS TIME!", "MY HIPS DON'T LIE", "BRAINS? NO. MOVES.", "OOPS. THERE GOES MY ARM."])));
       if (base === "vdab") spot.append(element("span", "surprise-bubble", pick(["DAB!", "DAB ON 'EM!", "HMMM... DAB."])));
       if (index === 3) spot.append(element("span", "surprise-bubble", "I'M LEARNING!"));
       spot.append(sprite);
@@ -483,7 +493,7 @@ const surpriseScenes = {
   // Baby zombies race by, riding pigs.
   pigriders: () => [0, 1, 2].map((index) => surpriseRunner(blockPig(3, { rider: true }), {
     top: `${50 + index * 10}vh`, dur: 6.2, delay: index * .7, leftward: true,
-    bubble: index === 0 ? pick(["GIDDY-UP, PIGGY!", "BABY ZOMBIE EXPRESS!", "YEEHAW!", "NO BRAKES!"]) : null
+    bubble: index === 0 ? pick(["GIDDY-UP, PIGGY!", "BABY ZOMBIE EXPRESS!", "YEEHAW!", "NO BRAKES!", "ARE WE THE BUS?"]) : null
   })),
 
   // A zombie flees from a tiny chick. Sometimes the chick wears a crown; sometimes the zombie drops a carrot. Sometimes the chick wears a crown; sometimes the zombie drops a carrot.
@@ -496,7 +506,7 @@ const surpriseScenes = {
       crown.classList.add("surprise-crown");
     }
     const scene = [
-      surpriseRunner(zombie, { top: "60vh", dur: 6.2, bubble: pick(["AAAH!", "RUN!", "NOPE!", "TOO FAST!"]) }),
+      surpriseRunner(zombie, { top: "60vh", dur: 6.2, bubble: pick(["AAAH!", "RUN!", "NOPE!", "TOO FAST!", "NOT THE FACE!"]) }),
       surpriseRunner(hopping("chick", 4, crown), { top: "calc(60vh + 34px)", dur: 6.2, delay: .9 })
     ];
     if (chance(.25)) scene.push(fallingLoot("45vw", 3, 2.6, 30, "carrot", "calc(60vh + 30px)"));
@@ -589,14 +599,16 @@ function playSlowly(...nodes) {
   }
 }
 
-// Someone pops up in the bottom-right corner, says one line and ducks away.
-function cornerPeek(who, line) {
+// Someone pops up in the bottom-right corner, says one line and ducks away. A `reply` ([who, line]) pops up after that.
+function cornerPeek(who, line, reply = null) {
   const stage = get("pixel-surprise");
   stage.querySelectorAll(".surprise-peek").forEach((node) => node.remove());
   const peek = element("div", `surprise-peek ${who}`);
   peek.append(element("span", "surprise-bubble", line), who === "dolphin" ? pixelSprite("dolphin", 3) : fingerCast[who]());
   peek.addEventListener("animationend", (event) => {
-    if (event.target === peek) peek.remove();
+    if (event.target !== peek) return;
+    peek.remove();
+    if (reply && peeksAllowed()) cornerPeek(...reply);
   });
   stage.append(peek);
   playSlowly(peek);

@@ -566,6 +566,80 @@ character("fish", 17, 12, 64, 10, ({ box }, step) => {
   box(2.3, 1.6, 1, 0.6, 2.6, 3, (s, u, v, n) => (u === 0 ? "3a1c10" : pick(orange, n)), { side: 0.9, dx: step * 0.9 });
 });
 
+// The llama from the Machu Picchu wallpaper: a long neck, tall ears, a woven blanket with tassels, and no worries at all.
+const fleece = palette("f3e6cc ead9b8 fbf2de e2cfab f0e1c4 f7ebd4");
+const weave = [
+  "ffb21f ffb21f ffb21f",
+  "c2187a c2187a d92a8c",
+  "5b2a9e 5b2a9e ff8a1f",
+  "5b2a9e ff8a1f 1fb5b0",
+  "5b2a9e 5b2a9e ff8a1f",
+  "d92a8c c2187a c2187a",
+  "ffb21f 1fb5b0 ffb21f"
+].map(palette);
+const woven = (s, u, v) => weave[(s === "top" ? u : v) % 7][[0, 1, 2, 1][(s === "side" ? u : v) % 4]];
+character("llama", 19, 27, 57, 13, grazer({
+  legs: [3.2, 9, 3.2, (s, u, v, n) => (v >= 8 ? "5a3a26" : pick(fleece, n))],
+  body: [9, 8.5, 15],
+  coat: (s, u, v, n) => pick(fleece, n),
+  extra: (box, step, tall) => {
+    box(0, tall + 5.6, -8.2, 2.6, 3.2, 2.4, (s, u, v, n) => pick(fleece, n), { dx: step * 0.5 });
+    box(0, tall + 2.2, -0.8, 9.9, 6.8, 9, woven, { side: 0.92, top: 1.05, grid: [10, 7, 9] });
+    for (const z of [-4.4, -0.8, 2.8]) box(4.9, tall + 0.4, z, 0.7, 2, 1.1, "e0247f", { side: 0.95, dx: step * 0.3 });
+  },
+  face: (at) => {
+    const part = at(3.6, -0.9);
+    const hair = (s, u, v, n) => pick(fleece, n);
+    part(0, 0, 0, 4.8, 12, 4.6, hair, { side: 0.8 });
+    part(0, 3, 0, 5.4, 1.5, 5.2, (s, u) => ["e0247f", "ffb21f", "1fb5b0"][u % 3], { side: 0.9 });
+    for (const x of [-1.5, 1.5]) part(x, 1.2, 2.8, 1, 1.9, 0.6, "e0247f");
+    part(0, 10.6, 0.7, 6, 5.6, 5.6, (s, u, v, n) => {
+      if (eyes(0, 5, 2)(s, u, v)) return "17110e";
+      if (eyes(1, 4, 2)(s, u, v)) return "fffdf8";
+      return pick(fleece, n);
+    });
+    // The muzzle, with a nose and a crooked little smile.
+    part(0, 10.7, 4.6, 4, 3.2, 2.8, (s, u, v, n) => {
+      if (s === "front" && v === 0 && (u === 1 || u === 2)) return "6b4636";
+      if (s === "front" && v === 2 && u > 0) return "8d5a48";
+      return pick(["fff6e6", "f8ecd6"], n);
+    }, { side: 0.88 });
+    // A fluffy fringe between the ears.
+    part(0, 15.8, 1, 3.2, 1.3, 3.8, hair);
+    for (const i of [-1, 1]) part(i * 2.2, 16, -0.8, 1.5, 4, 1.4, (s, u, v) => (s === "front" && v > 0 ? "f0909c" : "ead9b8"), { side: 0.8 });
+  }
+}));
+
+// The alpaca, who is NOT a llama: smaller, much fluffier, short ears, a squashed face and a very big hairdo.
+const caramel = palette("c98a4b bd7e41 d4975a b27439 cf9152 dba369");
+character("alpaca", 18, 22, 57, 13, grazer({
+  legs: [3.6, 6.5, 3.6, (s, u, v, n) => (v >= 6 ? "3d281c" : pick(caramel, n))],
+  body: [10, 9, 13],
+  coat: (s, u, v, n) => shade(pick(caramel, n), (u + 2 * v) % 5 === 0 ? 0.9 : 1),
+  extra: (box, step, tall) => box(0, tall + 5.4, -7.2, 3.4, 3.4, 2.4, (s, u, v, n) => pick(caramel, n), { dx: step * 0.6 }),
+  face: (at) => {
+    const part = at(3.6, -0.6);
+    const hair = (s, u, v, n) => pick(caramel, n);
+    part(0, 0, 0, 6, 8.5, 5.6, hair, { side: 0.8 });
+    part(0, 2.6, 0, 6.8, 1.8, 6.4, (s, u) => (u % 2 ? "ffffff" : "1fa8c9"), { side: 0.88 });
+    part(1.7, -0.4, 3.3, 1.8, 3.4, 0.6, (s, u, v) => (v % 2 ? "ffffff" : "1fa8c9"));
+    part(0, 7.4, 0.8, 7, 5.6, 6, (s, u, v, n) => {
+      if (eyes(1, 5, 2)(s, u, v)) return "17110e";
+      if (s === "front" && v >= 2 && u > 0 && u < 6) return pick(["f3dfc0", "ecd5b2", "f8e8cf"], n);
+      return pick(caramel, n);
+    });
+    part(0, 7.6, 4.3, 3.6, 2.6, 1.4, (s, u, v, n) => {
+      if (s === "front" && v === 0 && (u === 1 || u === 2)) return "4a2c20";
+      if (s === "front" && v === 2) return "9a6248";
+      return pick(["fbeed8", "f3e1c4"], n);
+    }, { side: 0.88 });
+    // The hairdo. It takes an hour every morning.
+    part(0, 12.4, 0.8, 7.8, 3, 7, (s, u, v, n) => pick(["dba369", "e4b17a", "d4975a"], n));
+    part(0, 15.3, 0.6, 5.4, 1.7, 5, (s, u, v, n) => pick(["e4b17a", "ecbd88"], n));
+    for (const i of [-1, 1]) part(i * 4.4, 12.6, -1.4, 1.3, 3.4, 1.3, (s, u, v) => (s === "front" && v > 0 ? "e59a94" : "bd7e41"), { side: 0.8 });
+  }
+}));
+
 // Two poses per row with a one-unit transparent gutter between sprites.
 for (const { name, w, h, i } of parts) if (!i) console.log(name, w, h);
 const cols = Math.max(...parts.map((p) => p.w)) + 1;
