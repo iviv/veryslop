@@ -3,12 +3,14 @@
 // One slow clock for everything that moves behind the page: string lights, snow, bokeh, lava, block world's doodles.
 // Left alone, each animation asks the browser for a new picture of the whole window on every screen refresh (60 or 120
 // a second), all the time, which kept laptop fans spinning. Here the endless ones are paused and moved along together
-// about 20 times a second instead. Short scenes and anything outside the backdrop still run at full speed.
+// a few times a second instead (see gap below). Short scenes and anything outside the backdrop still run at full speed.
 const ambientListeners = [];
 const onAmbientTick = (listener) => ambientListeners.push(listener);
 
 (() => {
-  const gap = 40; // milliseconds to wait before asking for the next frame; with screen refreshes that is about 20 a second
+  // Milliseconds to wait before asking for the next frame. With screen refreshes that is about 20 a second, or 12 in
+  // block world, where chunky steps suit the pixel art and the busy sky costs the most to put together.
+  const gap = () => root.dataset.festive === "pixel" ? 70 : 40;
   const backdrop = ".festive-layer, .festive-lights, .pixel-rare";
   const root = document.documentElement;
   const held = new Set();
@@ -42,7 +44,7 @@ const onAmbientTick = (listener) => ambientListeners.push(listener);
       else animation.currentTime += elapsed;
     }
     for (const listener of ambientListeners) listener(elapsed / 1000);
-    setTimeout(() => requestAnimationFrame(tick), gap);
+    setTimeout(() => requestAnimationFrame(tick), gap());
   }
 
   function start() {
