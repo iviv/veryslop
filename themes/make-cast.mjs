@@ -640,6 +640,28 @@ character("alpaca", 18, 22, 57, 13, grazer({
   }
 }));
 
+// The squid: a tall mantle with worried eyes, and ten arms that open and close as it floats along.
+const deep = palette("3f6b8c 38617f 487899 335873 4c7f9f 416f90");
+character("squid", 16, 23, 31, 12, ({ box }, step) => {
+  for (let i = 0; i < 10; i++) {
+    const around = i * 36 + 18, x = 4.4 * sin(around), z = 4.4 * cos(around);
+    const length = i % 5 === 0 ? 10 : 8;
+    box(x, 9 - length, z, 1.7, length, 1.7, (s, u, v, n) => (v >= length - 2 ? pick(["d98fae", "e6a3bd"], n) : pick(deep, n)), {
+      dx: sin(around) * (1.5 + step * 1.3), dz: cos(around) * (1.5 + step * 1.3), light: z > 0 ? 1 : 0.72, side: 0.7
+    });
+  }
+  box(0, 8.6, 0, 11, 14, 11, (s, u, v, n) => {
+    if (s === "front") {
+      const eye = [1, 2, 3].includes(u) ? u - 1 : [7, 8, 9].includes(u) ? 9 - u : -1;
+      if (eye >= 0 && v >= 6 && v <= 8) return eye === 2 && v >= 7 ? "14202b" : eye === 1 && v === 7 ? "14202b" : "fdfefe";
+      if (v === 10 && u >= 4 && u <= 6) return "b9486b";
+      if (v === 9 && (u === 1 || u === 9)) return "d98fae";
+    }
+    return n % 9 === 0 ? "6fa3bf" : pick(deep, n);
+  }, { side: 0.72 });
+  box(0, 22.6, 0, 7, 2, 7, (s, u, v, n) => pick(deep, n), { side: 0.72 });
+});
+
 // Two poses per row with a one-unit transparent gutter between sprites.
 for (const { name, w, h, i } of parts) if (!i) console.log(name, w, h);
 const cols = Math.max(...parts.map((p) => p.w)) + 1;

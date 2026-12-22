@@ -164,7 +164,10 @@ const takeJoke = shuffledBag([
   ["steve", "WHY DID I BRING A LADDER TO SCHOOL?", "I HEARD IT WAS A HIGH SCHOOL."],
   ["lavaguy", "WHAT'S HOT, ORANGE AND PERFECT?", "I HAVE A MIRROR. I'LL WAIT."],
   ["llama", "WHAT DO YOU CALL A LLAMA WHO WON'T STOP ARGUING?", "A DRAMA LLAMA. IT'S THE ALPACA."],
-  ["alpaca", "WHAT DO YOU CALL THE END OF THE WORLD?", "THE ALPACA-LYPSE. NO LLAMAS SURVIVE."]
+  ["alpaca", "WHAT DO YOU CALL THE END OF THE WORLD?", "THE ALPACA-LYPSE. NO LLAMAS SURVIVE."],
+  ["squid", "HOW DOES A SQUID GO TO WAR?", "WELL-ARMED. PLEASE DON'T MAKE ME GO."],
+  ["squid", "WHAT DO YOU CALL TEN SQUID IN A PHOTO?", "A SQUID PRO GROUP. SOMEBODY INKED."],
+  ["squid", "HOW DO YOU MAKE A SQUID LAUGH?", "TEN TICKLES. GET IT? TENTACLES!"]
 ]);
 const jokeScales = { ender: 4.4, ghast: 5.4, creeper: 5, blaze: 5.4, steve: 4.6, fish: 6 };
 surpriseScenes.joketime = () => {
