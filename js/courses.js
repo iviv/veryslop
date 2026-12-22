@@ -110,7 +110,7 @@ function numberRowCourse() {
       id: "reach", name: "Reach and return", short: "Reaches",
       instruction: "Reach from the home key to the number and come straight back. Keep the other fingers resting on the home row.",
       drills: [
-        ...reachKeys.map((key) => ({ title: `Reach for ${keyName(key)}`, prompt: repeatItems([reach(key)], 3) })),
+        ...reachKeys.map((key) => ({ title: `Reach for ${keyName(key)}`, prompt: repeatItems([reach(key)], 3), single: true })),
         ...reachKeys.slice(0, -1).map((key, index) => ({
           title: `Reach for ${keyName(key)} and ${keyName(reachKeys[index + 1])}`,
           prompt: repeatItems([reach(key), reach(reachKeys[index + 1])], 2)
@@ -677,7 +677,11 @@ for (const area of focusAreas) {
   area.units.forEach((unit, unitIndex) => {
     unit.number = unitIndex + 1;
     unit.items = itemsOf(unit);
-    unit.list = unit.drills.map((drill, index) => ({ ...drill, area, unit, index: index + 1, id: `${area.id}/${unit.id}-${index + 1}` }));
+    unit.list = unit.drills.map((drill, index) => ({
+      ...drill, area, unit, index: index + 1, id: `${area.id}/${unit.id}-${index + 1}`,
+      // One key over and over ("r r r r", "/ / / /", or a single number reach) runs twice as long.
+      single: drill.single ?? new Set(drill.prompt.replace(/\s/g, "")).size === 1
+    }));
   });
   const byRef = new Map(area.units.flatMap((unit) => unit.list).map((drill) => [drill.id.slice(area.id.length + 1), drill]));
   const resolve = (ref) => {
@@ -747,6 +751,7 @@ for (const area of focusAreas) area.fluentWpm = fluentWpm[area.id];
 const lengthRange = { min: 120, max: 240 };
 // Lesson and library drills repeat their pattern to about this many keys, so each one stays short.
 const lessonLength = 60;
+const lessonLengthFor = (drill) => (drill.single ? lessonLength * 2 : lessonLength);
 
 for (const area of focusAreas) {
   const option = element("li", "focus-option");

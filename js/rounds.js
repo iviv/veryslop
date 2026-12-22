@@ -20,7 +20,7 @@ function startRound(moveFocus = true) {
   const drillSample = drill?.samples ? checkpointSample(drill) : drill?.code ?? null;
   const code = passage?.code ? passage : practice?.code ? practice : drillSample ? { text: drillSample.code, syntax: drillSample.syntax } : null;
   const drillGroups = drill && !code
-    ? (drill.checkpoint ? checkpointText(drill, settings.drillLength).match(/\S+ ?/g) : repeatPattern(drill.prompt, lessonLength))
+    ? (drill.checkpoint ? checkpointText(drill, settings.drillLength).match(/\S+ ?/g) : repeatPattern(drill.prompt, lessonLengthFor(drill)))
     : null;
   const groups = code ? null : drill ? drillGroups : (passage?.text ?? practice?.text ?? sprint.text).match(/\S+ ?/g);
   round = {
