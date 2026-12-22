@@ -447,6 +447,125 @@ character("blaze", 14, 17, 31, 16, ({ box, spark }, step) => {
   spark(8.64, 9.8 + step * 0.75, 0.84, "ff6700");
 });
 
+// Farm and snow animals share a build: four legs, a body, and a head turned a little towards the viewer. Sizes are in
+// the game's own pixels. `head` draws everything from the neck forward, given a pen that already sits at the neck.
+function grazer({ legs, body, coat, face, extra }) {
+  return ({ box, head }, step) => {
+    const [thick, tall, deep, foot] = legs;
+    const [width, height, length] = body;
+    for (const end of [-1, 1])
+      for (const side of [-1, 1]) {
+        const reach = -side * end * step;
+        const lift = reach < 0 ? 0.7 : 0;
+        box(side * (width / 2 - thick / 2 - 0.3), lift, end * (length / 2 - deep / 2 - 0.6), thick, tall + 0.5 - lift, deep, foot, {
+          dz: reach * tall * 0.24,
+          light: side === 1 ? 0.7 : 1,
+          side: 0.76
+        });
+      }
+    box(0, tall, 0, width, height, length, coat, { side: 0.8, top: 1.08 });
+    extra?.(box, step, tall);
+    face((y, z, yaw = 32) => head(0, tall + y, length / 2 + z, yaw));
+  };
+}
+
+const cream = palette("f4f1ea ebe7de fbf9f4 e4dfd5 f0ece4 f7f4ee");
+const eyes = (left, right, row) => (s, u, v) => s === "front" && v === row && (u === left || u === right);
+
+const cowhide = palette("4a3022 433022 53382a 3d281c 4c3427");
+const cowPatches = ["..##......####....", ".####....######...", ".####.....####..##", "..##.......##..###", "...........#...###", ".....###........##", "....#####.........", "....####..........", ".....##......##...", "............####.."];
+character("cow", 21, 20, 57, 13, grazer({
+  legs: [4, 11, 4, (s, u, v, n) => (v >= 9 ? "2b211c" : v >= 6 ? pick(cream, n) : pick(cowhide, n))],
+  body: [11, 10, 18],
+  coat: (s, u, v, n) => {
+    const spot = s === "side" ? cowPatches[v]?.[u] : s === "top" ? cowPatches[(u + 3) % 10]?.[v] : ".";
+    return pick(spot === "#" ? cream : cowhide, n);
+  },
+  extra: (box, step, tall) => {
+    box(0, tall - 1.6, -4, 5, 1.8, 5, "e6a0a0");
+    box(0, tall - 1, -9.6, 1.2, 10, 1.2, (s, u, v, n) => (v > 7 ? pick(cream, n) : pick(cowhide, n)), { dx: step * 1.1 });
+  },
+  face: (at) => {
+    const part = at(3.4, 2.4);
+    part(0, 0, 0, 8, 8, 6, (s, u, v, n) => {
+      if (eyes(1, 6, 3)(s, u, v)) return "17110e";
+      if (eyes(2, 5, 3)(s, u, v)) return "fffdf8";
+      if (s === "front" && u > 2 && u < 5 && v < 5) return pick(cream, n);
+      return pick(cowhide, n);
+    });
+    part(0, -0.2, 3.3, 6, 3.4, 1.2, (s, u, v) => (s === "front" && v === 1 && (u === 1 || u === 4) ? "8d5653" : "e3a9a2"), { side: 0.85 });
+    for (const i of [-1, 1]) {
+      part(i * 4.6, 6.6, 0, 1.4, 3.4, 1.4, (s, u, v) => (v === 0 ? "f3eee0" : "c9c0aa"));
+      part(i * 5, 4.6, -0.6, 2, 1.3, 1.2, "382519");
+    }
+  }
+}));
+
+const wool = palette("f6f3ee e9e5de fffdf9 ded9d1 f1ede7 e6e1d9 faf8f4");
+const skin = palette("d9b18f d2a884 e0ba99 cda27e");
+character("sheep", 20, 19, 57, 13, grazer({
+  legs: [3.6, 9, 3.6, (s, u, v, n) => (v >= 8 ? "5b4a40" : v < 4 ? pick(wool, n) : pick(skin, n))],
+  body: [11.5, 10.5, 17],
+  coat: (s, u, v, n) => shade(pick(wool, n), (u + 2 * v) % 5 === 0 ? 0.9 : 1),
+  face: (at) => {
+    const part = at(5.2, 2.2);
+    part(0, 0, 0, 6, 6.4, 7, (s, u, v, n) => {
+      if (eyes(0, 5, 2)(s, u, v)) return "1a1614";
+      if (eyes(1, 4, 2)(s, u, v)) return "fffefb";
+      if (s === "front" && v === 4 && (u === 2 || u === 3)) return "b9786f";
+      return pick(skin, n);
+    });
+    // The fleece comes down over the forehead like a badly cut fringe.
+    part(0, 4.7, -1.1, 7.6, 3.4, 6.6, (s, u, v, n) => pick(wool, n));
+    part(0, -0.6, -1.9, 7.4, 6, 4.4, (s, u, v, n) => pick(wool, n));
+    for (const i of [-1, 1]) part(i * 4.6, 3.4, 0.2, 2.6, 1.3, 1.4, "c4946f");
+  }
+}));
+
+const snow = palette("f7f8f8 eceff1 ffffff e2e7ea f2f4f5 e8ecee");
+character("polarbear", 23, 17, 57, 13, grazer({
+  legs: [4.6, 8, 5.6, (s, u, v, n) => (v >= 7 && s === "front" ? pick(["3a3d42", "cdd4d8"], u) : pick(snow, n))],
+  body: [13, 11.5, 21],
+  coat: (s, u, v, n) => pick(snow, n),
+  extra: (box, step, tall) => box(0, tall + 6.5, -11, 3, 3, 2, snow[1]),
+  face: (at) => {
+    const part = at(2.6, 2.6);
+    part(0, 0, 0, 8, 7.6, 7, (s, u, v, n) => (eyes(1, 6, 3)(s, u, v) ? "15171b" : pick(snow, n)));
+    part(0, 0, 4.7, 5, 3.8, 3.4, (s, u, v, n) => {
+      if (s === "front" && v === 3 && u > 0 && u < 4) return "5a6066";
+      return pick(["e6e4de", "dedcd5", "ecebe6"], n);
+    });
+    part(0, 2.5, 6.4, 2.6, 1.7, 0.6, "15171b");
+    for (const i of [-1, 1]) part(i * 3.4, 6.9, -1.4, 2.2, 2.2, 1.3, (s, u, v) => (s === "front" && v === 1 ? "b9c0c6" : "eef1f3"));
+  }
+}));
+
+// A clownfish: it swims through the air like the ghast, wagging its tail.
+character("fish", 17, 12, 64, 10, ({ box }, step) => {
+  const orange = palette("ff8a1f f97c14 ff9a35 f0720f ff9029");
+  const band = (from, to) => (s, u, v, n, cols) => {
+    // On the side face u runs from the tail to the nose; the stripes cross it.
+    const along = s === "side" ? u : s === "top" ? v : -1;
+    if (along >= from && along < to) return pick(cream, n);
+    if (along === from - 1 || along === to) return "3a1c10";
+    return pick(orange, n);
+  };
+  const fin = (s, u, v, n) => (v === 0 ? "3a1c10" : pick(orange, n));
+  box(0, 0, 0, 4, 8, 12, band(4, 6), { side: 1, top: 1.12 });
+  box(0, 0.9, 6.6, 3.6, 6, 2.6, (s, u, v, n) => {
+    if (s === "side" && u === 1 && v === 1) return "15110f";
+    if (s === "side" && u === 0 && v < 3) return "fffdf8";
+    if (v === 4 && s !== "top") return "8f3b12";
+    return pick(orange, n);
+  }, { side: 1, grid: [4, 6, 3] });
+  box(0, 2, -7, 2, 4, 2.6, (s, u, v, n) => pick(orange, n), { side: 0.95 });
+  box(step * 1.1, 0.2, -9.6, 1, 7.6, 3.4, (s, u, v, n) => (v === 0 || v === 7 || u === 0 ? "3a1c10" : pick(orange, n)), { side: 0.95, yaw: 64 + step * 16, grid: [1, 8, 3] });
+  box(0, 7.9, -0.5, 1, 2.4, 7, fin, { side: 0.95 });
+  box(0, -1.7, -2, 1, 2, 3.4, fin, { side: 0.95 });
+  // The near side fin paddles.
+  box(2.3, 1.6, 1, 0.6, 2.6, 3, (s, u, v, n) => (u === 0 ? "3a1c10" : pick(orange, n)), { side: 0.9, dx: step * 0.9 });
+});
+
 // Two poses per row with a one-unit transparent gutter between sprites.
 for (const { name, w, h, i } of parts) if (!i) console.log(name, w, h);
 const cols = Math.max(...parts.map((p) => p.w)) + 1;
