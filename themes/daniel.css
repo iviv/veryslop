@@ -344,6 +344,29 @@
 /* The Enderman is there for --stay seconds from --at, then gone */
 .surprise-ender { opacity: 0; animation: surprise-ender var(--stay) linear var(--at) both; }
 @keyframes surprise-ender { 0%, 100% { opacity: 0; } 2%, 98% { opacity: 1; } }
+/* In the dark (daniel-ender.js): a see-through cover under the rest of the scene, and pairs of eyes in it */
+.pixel-surprise > .surprise-dark { inset: 0; z-index: -1; background: rgb(8 3 16 / 84%); animation: surprise-dark var(--dur) linear both; }
+.surprise-eyes { display: flex; gap: calc(var(--size) * 2); opacity: 0; animation: surprise-ender var(--stay) linear var(--at) both; }
+.surprise-eyes i { width: calc(var(--size) * 3); height: var(--size); background: linear-gradient(90deg, #ea5bff 33%, #ffd6ff 33% 67%, #ea5bff 67%); animation: surprise-lids 2.3s steps(1) var(--blink) infinite; }
+@keyframes surprise-dark { 0%, 100% { opacity: 0; } 9%, 96% { opacity: 1; } }
+@keyframes surprise-lids { 0%, 100% { scale: 1 1; } 90% { scale: 1 .1; } 96% { scale: 1 1; } }
+/* The Enderman who stands beside the page and stares */
+.pixel-watcher { opacity: .92; }
+/* Sheep over a fence, and a cow meets a UFO (daniel-animals.js) */
+.surprise-jump { animation: surprise-jump 1.1s var(--at) both; }
+@keyframes surprise-jump { 0%, 100% { transform: translateY(0); animation-timing-function: ease-out; } 50% { transform: translateY(-74px); animation-timing-function: ease-in; } }
+.surprise-ufo { animation: surprise-ufo var(--dur) ease-in-out both; }
+@keyframes surprise-ufo { 0% { transform: translate(70vw, -20vh); } 20%, 78% { transform: translate(0, 0); } 100% { transform: translate(-75vw, -30vh); } }
+.surprise-beam { width: 180px; background: linear-gradient(rgb(190 255 170 / 75%), rgb(190 255 170 / 20%)); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); animation: surprise-beam var(--dur) steps(1) both; }
+@keyframes surprise-beam { 0%, 100% { opacity: 0; } 24% { opacity: 1; } 56% { opacity: 0; } 68% { opacity: 1; } 78% { opacity: 0; } }
+.surprise-abducted { transform-origin: 50% 0; animation: surprise-abducted var(--dur) linear both; }
+@keyframes surprise-abducted {
+  0%, 27% { transform: translateY(0); opacity: 1; }
+  52% { transform: translateY(-44vh) rotate(16deg) scale(.45); opacity: 1; }
+  53%, 68% { transform: translateY(-44vh) scale(.45); opacity: 0; }
+  69% { transform: translateY(-44vh) rotate(-12deg) scale(.45); opacity: 1; }
+  79%, 100% { transform: translateY(0); opacity: 1; }
+}
 .surprise-timed { animation: surprise-say var(--say-dur, 2s) linear var(--say-at, 0s) both; }
 .surprise-bubble.wrap { white-space: normal; width: max-content; max-width: var(--wrap, 160px); text-align: center; line-height: 1.15; }
 .surprise-say { padding: 4px 8px; font: 400 16px/1.15 var(--pixel-font); color: #2b2b2b; background: #fff; box-shadow: 0 0 0 3px #2b2b2b; text-align: center; }

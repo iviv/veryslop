@@ -18,6 +18,14 @@ const takeDanielTip = shuffledBag([
   "Daniel secret: type VILLAGER or STEVE. Hrrm. Indubitably.",
   "Daniel secret: type PUPPY or WOLF. Warning: cuteness.",
   "Daniel secret: type GENIUS to meet the Ocelot Academy.",
+  "Daniel secret: type SHEEP and try to stay awake.",
+  "Daniel secret: type COW. Watch the sky.",
+  "Daniel secret: type FISH. They lost the water.",
+  "Daniel secret: type POLAR or BEAR. Bring a scarf.",
+  "Daniel secret: type FARM and everybody comes along.",
+  "Daniel secret: type JOKE. You have been warned.",
+  "Daniel secret: type CREEPY. Or don't. They can wait.",
+  "If someone tall is standing in the corner of the screen, just keep typing.",
   "Finish with zero typos and something silly happens."
 ]);
 
@@ -30,12 +38,13 @@ Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick
 
 // The sheet made by make-cast.mjs has two poses per row, separated by one transparent unit.
 // Keep the same frame ids for walkers, finger checks and drifting doodles.
-const castSheet = "themes/daniel-cast.webp?v=202612191700";
+const castSheet = "themes/daniel-cast.webp?v=202612220600";
 const castFrames = {};
 (() => {
   const rows = [
     ["ocelot", 19, 17], ["wolf", 19, 17], ["creeper", 11, 19],
-    ["ender", 12, 30], ["ghast", 16, 18], ["blaze", 14, 17]
+    ["ender", 12, 30], ["ghast", 16, 18], ["blaze", 14, 17],
+    ["cow", 21, 20], ["sheep", 20, 19], ["polarbear", 23, 17], ["fish", 17, 12]
   ];
   const column = Math.max(...rows.map(([, w]) => w)) + 1;
   let y = 0, frames = "";
@@ -222,9 +231,10 @@ function facingRight(node) {
 }
 
 // How each member of the cast moves on top of its two poses, in sprite units and seconds: walkers rise a little
-// in the middle of every step, and the floaters (ghast, blaze) drift up and down on a slow wave of their own.
+// in the middle of every step, and the floaters (ghast, blaze, fish) drift up and down on a slow wave of their own.
 const castMotion = {
   ocelot: { step: .35 }, wolf: { step: .4 }, creeper: { step: .25 }, ender: { step: .3 },
+  cow: { step: .3 }, sheep: { step: .4 }, polarbear: { step: .25 }, fish: { float: .6, wave: 1.7 },
   ghast: { float: .7, wave: 2.6 }, blaze: { float: .45, wave: 1.3, step: .1 }
 };
 const castSprites = new Set();
