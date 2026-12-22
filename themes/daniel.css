@@ -184,6 +184,8 @@
 .pixel-wall.shown { opacity: 1; }
 /* In dark mode the daytime pictures are dimmed; the night and cave ones are already dark. */
 :root[data-festive="pixel"][data-theme="dark"] .pixel-wall:not(.dark) { filter: brightness(.5) saturate(.85); }
+#pixel-drift { position: absolute; inset: 0; overflow: hidden; }
+#pixel-drift canvas { position: absolute; top: 0; left: 0; will-change: transform; }
 .pixel-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: var(--ground-tile) 0 0 / 48px 72px repeat-x; }
 .pixel-pool {
   position: absolute; bottom: 14px; height: 30px; background: var(--lava-tile) 0 0 / 24px 24px;

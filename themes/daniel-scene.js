@@ -83,7 +83,7 @@
           <g id="ps-2"><rect width="64" height="30" fill="#8a6236"/><rect x="3" y="3" width="58" height="24" fill="#c99a5b"/><rect x="3" y="14" width="58" height="2" fill="#b48448"/><text x="32" y="20.5" text-anchor="middle" class="pixel-sign-text">GG!</text></g>
         </defs>
       </svg>
-      <canvas class="festive-doodles" id="pixel-drift"></canvas>
+      <div id="pixel-drift"></div>
       <div class="pixel-ground"></div>
       <div class="pixel-pool left"><i class="pixel-bubble" style="--at: 20%; --dur: 2.6s; --delay: -0.4s"></i><i class="pixel-bubble" style="--at: 55%; --dur: 3.4s; --delay: -1.9s"></i><i class="pixel-bubble" style="--at: 78%; --dur: 2.9s; --delay: -2.6s"></i></div>
       <div class="pixel-pool right"><i class="pixel-bubble" style="--at: 25%; --dur: 3.1s; --delay: -1.2s"></i><i class="pixel-bubble" style="--at: 60%; --dur: 2.5s; --delay: -0.2s"></i><i class="pixel-bubble" style="--at: 82%; --dur: 3.6s; --delay: -2.9s"></i></div>
