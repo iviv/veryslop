@@ -2,11 +2,13 @@
 
 // Block world's doodles: blocks, ores, loot, critters and mobs drifting slowly across the sky. Each one turns a little as
 // it goes; when two meet they bump apart, squash for a moment and pick up some speed, which slowly wears off again.
-// They live in the backdrop's SVG (daniel-scene.js) and run only while block world is on and the page is visible.
-// With reduced motion they stay put.
+// They move on the backdrop's shared clock (clock.js), only while block world is on and the page is visible. With reduced motion they stay put.
+// They are drawn on one canvas (daniel-scene.js) from pictures made once per doodle: moving a hundred vector
+// shapes in the page made the browser repaint the whole window every frame, which kept the fans spinning.
 (() => {
-  const layer = document.getElementById("pixel-drift");
-  if (!layer) return;
+  const canvas = document.getElementById("pixel-drift");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
   // A few extra things that only show up in the sky. Each is a still picture (no walking frames).
   const extras = {
     tnt: [{ r: "#d8392b", R: "#8f1d14", w: "#f3efe4", k: "#1f1b18" }, [
@@ -48,29 +50,53 @@
   const settle = .18;      // how quickly extra speed wears off (per second)
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let bodies = [];
-  let width = 0, height = 0, last = null;
+  let width = 0, height = 0, ratio = 1;
 
   const rand = (low, high) => low + Math.random() * (high - low);
   function make(kind) {
     const [w, h] = spriteSizes[kind] ?? [12, 12];
     // Big mobs come out smaller so everything ends up roughly loot-sized.
     const scale = Math.max(1.5, Math.round(rand(3, 5) * Math.min(1, 14 / Math.max(w, h)) * 2) / 2);
-    const node = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    node.setAttribute("href", `#p-${kind}`);
-    layer.append(node);
     const angle = rand(0, Math.PI * 2), speed = rand(.6, 1.4) * cruise;
     return {
-      node, w: w * scale, h: h * scale, scale, r: Math.max(w, h) * scale * .45, x: 0, y: 0,
+      kind, picture: null, w: w * scale, h: h * scale, scale, r: Math.max(w, h) * scale * .45, x: 0, y: 0,
       vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, turn: rand(0, 360), spin: rand(-8, 8), squash: 0
     };
+  }
+
+  // One doodle as a bitmap at its size on screen. The cast (ghast, wolf...) come from their sheet, the rest from
+  // the vector art in the defs. Null while the sheet is still loading.
+  function pictureOf({ kind, w, h, scale }) {
+    const cast = castFrames[kind];
+    if (cast && !castImage.naturalWidth) return null;
+    const picture = document.createElement("canvas");
+    picture.width = Math.ceil(w * ratio);
+    picture.height = Math.ceil(h * ratio);
+    const ink = picture.getContext("2d");
+    if (cast) {
+      const [x, y, cw, ch] = cast, k = castImage.naturalWidth / castFrames.sheet[0];
+      ink.imageSmoothingQuality = "high";
+      ink.drawImage(castImage, x * k, y * k, cw * k, ch * k, 0, 0, picture.width, picture.height);
+    } else {
+      ink.scale(scale * ratio, scale * ratio);
+      for (const path of document.querySelectorAll(`#p-${kind} path`)) {
+        ink.fillStyle = path.getAttribute("fill");
+        ink.fill(new Path2D(path.getAttribute("d")));
+      }
+    }
+    return picture;
   }
 
   function populate() {
     width = innerWidth;
     height = innerHeight;
+    ratio = Math.min(2, Math.max(1, devicePixelRatio || 1));
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    for (const body of bodies) body.picture = null;
     const count = Math.max(24, Math.min(100, Math.round(width * height / 14000)));
     while (bodies.length < count) bodies.push(make(kinds[bodies.length % kinds.length]));
-    while (bodies.length > count) bodies.pop().node.remove();
+    while (bodies.length > count) bodies.pop();
     // Spread them out without overlaps, trying a few spots for each.
     for (const body of bodies) {
       for (let tries = 0; tries < 30; tries++) {
@@ -83,10 +109,15 @@
   }
 
   function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const body of bodies) {
+      body.picture ??= pictureOf(body);
+      if (!body.picture) continue;
       const squeeze = 1 - body.squash * .22, stretch = 1 + body.squash * .14;
-      body.node.setAttribute("transform",
-        `translate(${body.x.toFixed(1)} ${body.y.toFixed(1)}) rotate(${body.turn.toFixed(1)}) scale(${(body.scale * stretch).toFixed(3)} ${(body.scale * squeeze).toFixed(3)}) translate(${(-body.w / body.scale / 2).toFixed(2)} ${(-body.h / body.scale / 2).toFixed(2)})`);
+      const angle = body.turn * Math.PI / 180, cos = Math.cos(angle) * ratio, sin = Math.sin(angle) * ratio;
+      ctx.setTransform(cos * stretch, sin * stretch, -sin * squeeze, cos * squeeze, body.x * ratio, body.y * ratio);
+      ctx.drawImage(body.picture, -body.w / 2, -body.h / 2, body.w, body.h);
     }
   }
 
@@ -136,20 +167,12 @@
     }
   }
 
-  function frame(now) {
-    if (document.documentElement.dataset.festive !== "pixel" || still.matches) {
-      last = null;
-      setTimeout(() => requestAnimationFrame(frame), 1000);
-      return;
-    }
+  onAmbientTick((dt) => {
+    if (document.documentElement.dataset.festive !== "pixel") return;
     if (!bodies.length || width !== innerWidth || height !== innerHeight) populate();
-    // A long gap (a hidden tab, a slow frame) counts as one short step.
-    const dt = last === null ? 0 : Math.min(.05, (now - last) / 1000);
-    last = now;
+    if (still.matches) return;
     step(dt);
     draw();
-    requestAnimationFrame(frame);
-  }
-  populate();
-  requestAnimationFrame(frame);
+  });
+  castReady.then(() => { if (bodies.length) draw(); });
 })();

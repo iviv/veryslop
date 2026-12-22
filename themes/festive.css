@@ -132,6 +132,10 @@
   .light-strip.side :is(b, u)::before { animation: festive-chase-down 18s cubic-bezier(.45, 0, .55, 1) infinite; }
   .festive-lights::before { animation: festive-glow 12s ease-in-out infinite alternate; }
   .festive-lights::after { animation: festive-glow 12s ease-in-out -6s infinite alternate; }
+  /* Their own layers, so the slow clock (clock.js) moves and fades them without repainting. */
+  .festive-bokeh { will-change: transform, opacity; }
+  .light-strip i::before, .light-strip i::after, .festive-lights::before, .festive-lights::after { will-change: opacity; }
+  .light-strip :is(b, u)::before { will-change: transform; }
 }
 @keyframes festive-rise {
   from { transform: translate(var(--x), 108vh) rotate(0deg); }

@@ -218,7 +218,7 @@
   :root[data-festive="pixel"] .festive-item.pixel { animation-timing-function: steps(360); }
   :root[data-festive="pixel"] .festive-item.pixel.arrow { animation-name: pixel-arrow; animation-timing-function: linear; }
   .pixel-flip { transform-box: fill-box; transform-origin: center; animation: pixel-flip 1.6s steps(4) infinite; }
-  .pixel-pool { animation: pixel-shimmer 3.6s steps(6) infinite, pixel-glow 4s ease-in-out infinite alternate; }
+  .pixel-pool { animation: pixel-shimmer 3.6s steps(6) infinite, pixel-glow 4s steps(8) infinite alternate; }
   .pixel-bubble { animation: pixel-bubble var(--dur) steps(12) var(--delay) infinite; }
   .frame-a { animation: pixel-frame .9s step-end infinite; }
   .frame-b { animation: pixel-frame .9s step-end -.45s infinite; }
