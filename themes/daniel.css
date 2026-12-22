@@ -367,6 +367,11 @@
   69% { transform: translateY(-44vh) rotate(-12deg) scale(.45); opacity: 1; }
   79%, 100% { transform: translateY(0); opacity: 1; }
 }
+/* The llama and the alpaca argue nose to nose, then storm off past each other (daniel-llamas.js) */
+.surprise-standoff { animation: surprise-standoff var(--dur) linear both; }
+@keyframes surprise-standoff { 0% { transform: translateX(var(--from)); } 14%, 90% { transform: translateX(0); } 100% { transform: translateX(var(--to)); } }
+.surprise-spit { width: 12px; height: 12px; background: #d9f7ff; box-shadow: 0 0 0 3px #2b2b2b, -8px 8px 0 -2px #a8e4f5; animation: surprise-spit .35s linear var(--at) both; }
+@keyframes surprise-spit { 0% { transform: translateX(0); opacity: 0; } 5%, 95% { opacity: 1; } 100% { transform: translateX(var(--dx)); opacity: 0; } }
 .surprise-timed { animation: surprise-say var(--say-dur, 2s) linear var(--say-at, 0s) both; }
 .surprise-bubble.wrap { white-space: normal; width: max-content; max-width: var(--wrap, 160px); text-align: center; line-height: 1.15; }
 .surprise-say { padding: 4px 8px; font: 400 16px/1.15 var(--pixel-font); color: #2b2b2b; background: #fff; box-shadow: 0 0 0 3px #2b2b2b; text-align: center; }

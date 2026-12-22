@@ -150,3 +150,158 @@ steveCheers.forEach((line) => finishCheers.push(["steve", line]));
 // The wolves (daniel-wolves.js).
 wolfBanter.forEach((line) => typoVisitors.push(["wolf", line]));
 wolfCheers.forEach((line) => finishCheers.push(["wolf", line]));
+
+// ---- Even sillier ----------------------------------------------------------------------------------
+// For everyone but the dolphin (daniel-dolphins.js), the llama and the alpaca (daniel-llamas.js): five after a typo, five after a finish with typos.
+const sillierBanter = {
+  zombie: [
+    ["MY NOSE FELL ON THAT KEY. SORRY.", "I LAUGHED SO HARD MY JAW FELL OFF", "HAVE YOU SEEN MY LEFT FOOT?",
+      "I'D GIVE YOU A HAND. IT CAME OFF.", "BRAAAINS. OR TOAST. TOAST IS FINE."],
+    ["I CLAPPED. NOW I NEED A NEW HAND.", "SO GOOD I ALMOST HAD A PULSE", "I'M VEGETARIAN NOW. GRAAAINS.",
+      "MY MUMMY WOULD LOVE YOU", "I GIVE IT TWO THUMBS. HERE, CATCH."]
+  ],
+  baby: [
+    ["ME ATE THE INSTRUCTIONS", "ME THINK KEY IS BROKEN. ME BROKE IT.", "NOT NAP TIME. YOU NAP TIME.",
+      "ME PUT PEAS IN KEYBOARD", "ME IS THREE. HUNDRED."],
+    ["ME DRAW YOU! IT IS A POTATO.", "YOU GET COOKIE. ME ATE COOKIE.", "ME TELL MY CHICKEN ABOUT YOU",
+      "BIG CLAP! OW. MY FACE.", "YOU MY HERO. AND THE CHICKEN."]
+  ],
+  pig: [
+    ["I THOUGHT THAT KEY WAS A SNACK", "I SLIPPED ON MY OWN SNOUT", "OINK. THAT'S GOING IN MY MUD-MOIRS.",
+      "WHO GREASED THE KEYBOARD? (ME.)", "THE BIRDS ARE LAUGHING. IGNORE THEM."],
+    ["I DID A CARTWHEEL. I'M STUCK.", "YOU'RE THE BEST THING SINCE SLOP", "I NAMED A PUDDLE AFTER YOU",
+      "MY TAIL UNCURLED. THAT'S RARE.", "SOMEBODY LAUNCH ME, I'M SO HAPPY!"]
+  ],
+  chick: [
+    ["PEEP! I'M STILL PART EGG.", "I TRIPPED OVER A CRUMB", "WHAT CAME FIRST, ME OR THAT TYPO?",
+      "I FLAPPED. NOTHING HAPPENED.", "MY MOM CROSSED A ROAD. NO REASON."],
+    ["I LAID AN EGG! WAIT, THAT'S A ROCK.", "PEEP! I FAINTED. I'M BACK.", "YOU'RE POULTRY IN MOTION!",
+      "NOW TEACH ME. I HAVE NO FINGERS.", "TINY CLAP! TINY CLAP! TINY NAP."]
+  ],
+  slime: [
+    ["I SAT ON THE KEYBOARD. SQUISH.", "THERE'S A SPOON IN ME. LONG STORY.", "I TRIED STAIRS TODAY. SPLAT.",
+      "I SNEEZED. NOW THERE ARE FOUR OF ME.", "I HAVE NO BONES TO PICK WITH YOU"],
+    ["ALL FOUR OF ME ARE CLAPPING", "THAT WAS SO SMOOTH. LIKE MY BACK.", "I'D HUG YOU, BUT YOU'D NEED A BATH",
+      "YOU MELT MY HEART. IT'S ALL HEART.", "WOBBLE WOBBLE WINNER!"]
+  ],
+  villager: [
+    ["HRRM. MY NOSE PRESSED IT. APOLOGIES.", "HMM. I SHALL FAINT. ELEGANTLY.", "EGADS! A ROGUE CONSONANT!",
+      "HRRM. I BLAME THE TURNIPS.", "I'D POINT AT IT, BUT MY ARMS ARE STUCK"],
+    ["I'D APPLAUD, BUT, WELL. ARMS.", "HRRM! I'M NAMING MY TURNIP AFTER YOU.", "MOST SPIFFING! TOODLE-PIP! HRRM.",
+      "MY EYEBROW ROSE. I ONLY HAVE ONE.", "ONE EMERALD PLEASE. FOR WATCHING."]
+  ],
+  dragon: [
+    ["I SNEEZED ON MY HOMEWORK. IT'S ASH.", "I BURPED. THAT WAS THE THUNDER.", "I'M AFRAID OF MOTHS. TELL NO ONE.",
+      "RAWR! OOPS, WRONG CASTLE.", "I SAT ON A KNIGHT ONCE. HE SAID OW."],
+    ["I'LL TOAST TO THAT! AND THE BREAD.", "RAWR! I DID A HAPPY FIRE.", "MARSHMALLOWS FOR EVERYONE!",
+      "YOU MAY PET ME. ONCE. OK, TWICE.", "MY GOLD AND I ARE BOTH IMPRESSED"]
+  ],
+  knight: [
+    ["ALAS! I'M WEARING MY HELMET BACKWARDS.", "I ONCE LOST A DUEL TO A DOOR", "MY SWORD IS A SPOON. LONG WAR.",
+      "FORSOOTH! WHATEVER THAT MEANS!", "I HAVE AN ITCH. INSIDE THE ARMOR."],
+    ["I SHALL WRITE A BALLAD! LA LA. DONE.", "TAKE MY HORSE! NO, WAIT. GIVE HIM BACK.", "I BOWED. NOW I CAN'T GET UP.",
+      "HUZZAH! MY KNEES SQUEAK FOR YOU!", "A FEAST! I BROUGHT ONE GRAPE."]
+  ],
+  ender: [
+    ["I TELEPORTED INTO A FRIDGE TODAY", "I STOLE THAT LETTER. IT'S MINE NOW.", "I'M HOLDING DIRT. IT CALMS ME.",
+      "I WENT TO SCARE A CAT. IT WON.", "I BUMPED MY HEAD. ON THE MOON."],
+    ["I'D HIGH FIVE YOU. VERY, VERY HIGH.", "I BROUGHT YOU DIRT. IT'S A GIFT.", "I MOVED YOUR COUCH TO CELEBRATE",
+      "I PRACTICED SMILING. IS THIS IT?", "GOOD JOB. I'M IN YOUR FRIDGE."]
+  ],
+  ghast: [
+    ["OH, WAS THAT ON PURPOSE? ART.", "HOLD ON, LET ME GET MY TINY VIOLIN", "I'VE SEEN POTATOES TYPE. SAME.",
+      "WOW. THE ALPHABET IS IN SHOCK.", "I'M A FLOATING SOCK AND I'M WORRIED"],
+    ["I ALMOST SMILED. IT WAS GAS.", "I'D THROW CONFETTI. TOO MUCH EFFORT.", "GREAT. NOW I HAVE TO BE NICE.",
+      "WOW. MY TENTACLE GOT GOOSEBUMPS.", "SLOW CLAP. NO HANDS. IMAGINE IT."]
+  ],
+  creeper: [
+    ["I HUGGED A TREE. IT LEFT.", "MY SHADOW ASKED FOR SPACE. *SIGH*", "THAT TYPO HAS MORE FRIENDS THAN ME",
+      "MY IMAGINARY FRIEND IS BUSY TODAY", "I SAID HI TO A ROCK. NO REPLY."],
+    ["I THREW A PARTY FOR YOU. JUST ME.", "I MADE YOU A CAKE. IT'S SAD TOO.", "I ALMOST WENT BOOM WITH JOY. ALMOST.",
+      "CAN I KEEP THIS MOMENT? IN A JAR?", "YOU WAVED AT ME? OH. YOU WERE TYPING."]
+  ],
+  ocelot: [
+    ["I SAT ON YOUR KEYBOARD. FOR SCIENCE.", "SCHRODINGER'S TYPO. DON'T OPEN THE BOX.", "I KNOCKED THAT LETTER OFF THE TABLE",
+      "MY RESEARCH: STRING IS SUSPICIOUS.", "THE RED DOT DISTRACTED YOU. IT'S REAL."],
+    ["I'VE PROVEN YOU'RE GREAT. IN CRAYON.", "MY THESIS: YOU ROCK. ALSO, TUNA.", "EUREKA! OH, THAT'S JUST A BOX. MINE.",
+      "I AWARD YOU ONE HAIRBALL. AN HONOR.", "E = MEOW SQUARED. YOU EARNED THAT."]
+  ],
+  wolf: [
+    ["I BARKED AT THE TYPO. IT'S SCARED.", "I ATE A SOCK. WHAT DID YOU DO?", "WAS THAT KEY A SQUIRREL?!",
+      "I GOT DISTRACTED TOO. BUTTERFLY!", "I'D FETCH THE RIGHT KEY. *BRINGS SHOE*"],
+    ["YOU DID A THING! I LOVE THINGS!", "I SPUN IN A CIRCLE. TWELVE TIMES.", "BORK! THAT'S A FIVE-STAR REVIEW.",
+      "I DUG YOU A HOLE! IT'S A HOLE!", "BEST DAY EVER! AGAIN! LIKE YESTERDAY!"]
+  ],
+  steve: [
+    ["I DUG STRAIGHT DOWN ONCE. ONCE.", "I SLEPT IN A HOLE. NO JUDGING.", "MY HOUSE IS A CUBE. SO IS MY HEAD.",
+      "I ATE RAW CHICKEN. YOU'RE DOING FINE.", "BRB, PUNCHING THAT KEY."],
+    ["I'D CLAP, BUT MY HANDS ARE SQUARE", "I BUILT YOU A STATUE. IT'S DIRT.", "HAVE A PORK CHOP. SORRY, PIG.",
+      "THAT DESERVES A BLOCK PARTY!", "YOU ROCK. I MINED THAT PUN MYSELF."]
+  ],
+  lava: [
+    ["I'D FAN MYSELF, BUT I'M THE HEAT", "MY SHADOW IS PRETTIER THAN THAT TYPO", "HOLD ON. ADMIRING MYSELF. OK. WHAT?",
+      "I WINKED AT A SNOWMAN. HE'S A PUDDLE.", "EVEN MY BURPS ARE GOLDEN"],
+    ["YOU MAY KISS MY BUBBLE. DON'T.", "I NAMED A SPARK AFTER YOU. A SMALL ONE.", "MY FAN CLUB IS ME. YOU CAN JOIN.",
+      "ALMOST AS SMOOTH AS MY FOREHEAD", "I'LL SIGN YOUR KEYBOARD. IT'LL MELT."]
+  ],
+  blaze: [
+    ["THAT KEY RAN HOME TO ITS MOM", "I'VE SEEN TOAST WITH BETTER AIM. I MADE IT.", "THE SPACE BAR SAW THAT. IT NEEDS SPACE.",
+      "THAT TYPO WALKED IN LIKE IT PAID RENT", "THE ESCAPE KEY IS TRYING TO ESCAPE"],
+    ["THE KEYBOARD WANTS A NAP. AND A HUG.", "EVEN MY SMOKE IS CLAPPING", "CAPS LOCK IS SCREAMING YOUR NAME",
+      "SOMEBODY CALL A FIREFIGHTER. OH WAIT. DON'T.", "YOU COOKED! AND I'M THE STOVE!"]
+  ],
+  sheep: [
+    ["I'M WEARING MYSELF INSIDE OUT", "BAA. SORRY, THAT'S ALL I PREPARED.", "I GOT STATIC. I'M A CLOUD NOW.",
+      "EVERYONE ELSE MADE THAT TYPO, SO I DID", "I SHRANK IN THE WASH"],
+    ["I KNITTED YOU A SCARF. IT'S MY LEG.", "BAA! BAA! BAA! (STANDING OVATION)", "SO GOOD I LOST COUNT OF MYSELF",
+      "YOU'RE THE GOAT! I'M THE SHEEP!", "I'M SO PROUD, I FLUFFED"]
+  ],
+  cow: [
+    ["I SNEEZED AND MADE YOGURT", "A UFO TOOK THAT KEY. IT TOOK ME TOO.", "I'VE BEEN CHEWING SINCE MONDAY",
+      "MOO. SORRY, WRONG NUMBER.", "I TRIPPED OVER THE MOON. NOT OVER IT."],
+    ["ALL FOUR STOMACHS HAVE BUTTERFLIES", "I TOLD THE ALIENS ABOUT YOU", "MOO! THAT'S COW FOR MOO!",
+      "I'D TIP MY HAT. PLEASE DON'T TIP ME.", "HAVE SOME GRASS. IT'S THE GOOD GRASS."]
+  ],
+  polarbear: [
+    ["MY TONGUE IS STUCK TO THE KEYBOARD", "I HUGGED A SNOWMAN. HE DIDN'T HUG BACK.", "I LOST MY KEYS. THEY'RE WHITE.",
+      "I PUT ICE IN MY ICE", "BRAIN FREEZE. FULL BODY."],
+    ["I SLID INTO A PENGUIN TO TELL HIM", "HAVE A SNOW CONE. IT'S JUST THE FLOOR.", "I'M WARM INSIDE. SOMEBODY HELP.",
+      "I DID A BELLY FLOP. THE LAKE WAS SHUT.", "THAT WAS ICE. I MEAN NICE. I MEAN ICE."]
+  ],
+  fish: [
+    ["HI! I'M NEW HERE. SINCE FOREVER.", "I SWAM INTO THE GLASS. AGAIN. AGAIN.", "IS THIS WATER OR AM I FLYING?",
+      "THE CASTLE! I'VE NEVER SEEN THAT CASTLE!", "BLUB. THAT WAS MY WHOLE SPEECH."],
+    ["CONGRATULATIONS ON... WHO ARE YOU?", "I'D CLAP, BUT I'D SINK", "BLUB BLUB HOORAY! WHAT HAPPENED?",
+      "I'LL NEVER FORGET THIS. FORGET WHAT?", "I BLEW A BUBBLE. IT LOOKS LIKE YOU."]
+  ]
+};
+for (const [who, [afterTypo, afterFinish]] of Object.entries(sillierBanter)) {
+  afterTypo.forEach((line) => typoVisitors.push([who, line]));
+  afterFinish.forEach((line) => finishCheers.push([who, line]));
+}
+
+// More for the scenes: the zombie through the wall, the pig in the sling and its birds, the lava blocks and the Blaze.
+zombieLines.push("SORRY, I THOUGHT THIS WAS A DOOR", "I HAVE A COUPON FOR ONE BRAIN", "DID SOMEONE ORDER A ZOMBIE?",
+  "THE DOORBELL SCARES ME", "I'M LOOKING FOR MY OTHER SHOE");
+slingBefore.push("I PACKED A SANDWICH FOR THE WAY", "THE MANUAL SAID \"DON'T\"", "IS IT TOO LATE TO BE A COW?");
+slingYells.push("ARE WE THERE YEEEEET?", "I LEFT THE MUD ONNNNN!", "BACON VOYAAAAGE!");
+slingAfter.push("IS MY SNOUT ON STRAIGHT?", "I BROUGHT SNACKS. THEY'RE FLAT.", "FIVE STARS. I SEE ALL FIVE.");
+slingSmug.push("WE READ A BOOK ABOUT WALLS", "THAT PIG CAN'T EVEN DRIVE");
+slingUpset.push("I HAD JUST PICKED CURTAINS!", "WE'RE GETTING A MOAT", "DOES INSURANCE COVER PIG?");
+lavaBrag.push("I LOOKED IN A MIRROR ONCE. IT BLUSHED.", "MY PILLOW IS ON FIRE. ON PURPOSE. IT'S CALLED STYLE.",
+  "I DON'T HAVE BAD HAIR DAYS. I DON'T HAVE HAIR. PERFECTION.");
+blazeRoasts.push("THE DOLPHIN LOST A STARING CONTEST. TO A WINDOW.", "THE KNIGHT GOT STUCK IN HIS ARMOR. HE CALLS IT CAMPING.",
+  "THE COW GOT ABDUCTED AND THE ALIENS LEFT A BAD REVIEW.", "THE SHEEP FOLLOWED A SHOPPING CART FOR THREE DAYS.",
+  "THE FISH FORGOT THIS ROAST ALREADY. SO I'LL DO IT AGAIN.", "THE POLAR BEAR BOUGHT A FRIDGE. FOR THE COLD.");
+
+// Same rules as every finger check: the joke is silly, the advice is real and matches the keyboard guide.
+fingerWarnings.push(
+  { who: "zombie", keys: "v", line: "V is your LEFT INDEX finger's key, down from F. My index finger is in a drawer somewhere. Use yours." },
+  { who: "baby", keys: "m", line: "M is for ME! Right index finger, down from J. Then go back home. Me never go home. Me lost." },
+  { who: "pig", line: "I put peanut butter on my keyboard so I'd stop smashing it. Don't do that. Just tap lightly. Oink." },
+  { who: "chick", line: "Peep! Sit up tall and keep your feet flat. I'm sitting up tall right now. This is it. This is tall." },
+  { who: "slime", line: "Be loose like me! Floppy shoulders, soft hands. But keep your bones. You need those. I checked." },
+  { who: "villager", keys: ".", line: "Hrrm. The period is the RIGHT RING finger's, down from L. A tiny dot. I once sold one for nine emeralds." },
+  { who: "dragon", line: "RAWR! Bent wrists make grumpy dragons. Keep them straight and floating. Like me, but with less fire." },
+  { who: "knight", keys: "/", line: "The slash! A mighty sword for the RIGHT PINKY, down from ;. Swing it gently. I have broken four keyboards." }
+);
