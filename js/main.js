@@ -52,45 +52,39 @@ get("profile-delete").addEventListener("click", () => {
   try { localStorage.removeItem(settingsKey); } catch { /* Nothing more to remove. */ }
   location.reload();
 });
-// The menu keeps its own keys: Escape closes it, the arrows move between profiles, and nothing reaches the drill.
+// The profile menu and the Today panel keep their own keys while open, so nothing reaches the drill: Escape closes
+// them, and so does tabbing out.
+function wirePanel(menu, button, isOpen, setOpen) {
+  menu.addEventListener("keydown", (event) => {
+    if (!isOpen() || event.key !== "Escape") return;
+    event.preventDefault();
+    setOpen(false);
+    button.focus({ preventScroll: true });
+  });
+  menu.addEventListener("focusout", (event) => {
+    if (isOpen() && event.relatedTarget && !menu.contains(event.relatedTarget)) setOpen(false);
+  });
+}
+wirePanel(profileMenu, profileButton, () => profileMenuOpen, setProfileMenuOpen);
+wirePanel(document.querySelector(".today-menu"), todayButton, () => todayMenuOpen, setTodayMenuOpen);
+// The arrows move between profiles.
 profileMenu.addEventListener("keydown", (event) => {
   if (!profileMenuOpen) return;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    setProfileMenuOpen(false);
-    profileButton.focus({ preventScroll: true });
-    return;
-  }
   const options = [...profilePanel.querySelectorAll(".profile-option")];
   const index = options.indexOf(document.activeElement);
   if (index === -1 || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
   event.preventDefault();
   options[(index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length].focus();
 });
-profileMenu.addEventListener("focusout", (event) => {
-  if (profileMenuOpen && event.relatedTarget && !profileMenu.contains(event.relatedTarget)) setProfileMenuOpen(false);
-});
 todayButton.addEventListener("click", () => setTodayMenuOpen(!todayMenuOpen));
 get("start-warmup").addEventListener("click", startWarmup);
-// Like the profile menu, the Today panel keeps its own keys: Escape closes it, and nothing reaches the drill.
-const todayMenu = document.querySelector(".today-menu");
-todayMenu.addEventListener("keydown", (event) => {
-  if (todayMenuOpen && event.key === "Escape") {
-    event.preventDefault();
-    setTodayMenuOpen(false);
-    todayButton.focus({ preventScroll: true });
-  }
-});
-todayMenu.addEventListener("focusout", (event) => {
-  if (todayMenuOpen && event.relatedTarget && !todayMenu.contains(event.relatedTarget)) setTodayMenuOpen(false);
-});
 get("toggle-ghost").addEventListener("click", () => {
   settings.ghost = !settings.ghost;
   saveSettings();
   round.ghost = round.endedAt === null ? ghostSpeed() : null;
   renderGhost();
   renderKeyboard();
-  typingArea.focus({ preventScroll: true });
+  focusPractice();
 });
 for (const button of get("keys-mode").children) {
   button.addEventListener("click", () => {
@@ -140,8 +134,10 @@ for (const button of viewButtons) {
       startRound();
     } else if (libraryOpen) {
       closeLibrary();
+    } else if (historyOpen) {
+      closeHistory();
     } else {
-      typingArea.focus({ preventScroll: true });
+      focusPractice();
     }
   });
 }
@@ -150,7 +146,7 @@ for (const button of textSourceButtons) {
   button.addEventListener("click", () => {
     const area = currentArea();
     if (button.dataset.textSource === (settings.textSource[area.id] ?? "focus")) {
-      typingArea.focus({ preventScroll: true });
+      focusPractice();
       return;
     }
     settings.textSource[area.id] = button.dataset.textSource;
@@ -166,7 +162,7 @@ for (const button of passageLengthButtons) {
       saveSettings();
       newPassage();
     } else {
-      typingArea.focus({ preventScroll: true });
+      focusPractice();
     }
   });
 }
@@ -178,7 +174,7 @@ drillLengthControl.addEventListener("change", () => {
   currentPractice = null;
   startRound(false);
 });
-drillLengthControl.addEventListener("click", () => typingArea.focus({ preventScroll: true }));
+drillLengthControl.addEventListener("click", () => focusPractice());
 typoLimitDown.addEventListener("click", () => changeTypoLimit(-1));
 typoLimitUp.addEventListener("click", () => changeTypoLimit(1));
 newRound.addEventListener("click", () => startRound());
@@ -187,7 +183,7 @@ nextDrill.addEventListener("click", () => {
   if (warmupStepOf(round.practice ?? round.passage)) advanceWarmup();
   else if (round.drill) chooseDrill(neighbourDrill(round.drill, 1)?.id);
   else if (round.passage) newPassage();
-  else if (round.sprint) chooseSprint(sprints[(sprints.indexOf(round.sprint.type) + 1) % sprints.length].id);
+  else if (round.sprint) chooseSprint(sprintAfter(round.sprint.type).id);
   else newPractice();
 });
 courseMapButton.addEventListener("click", () => setLibraryOpen(true));
@@ -239,37 +235,38 @@ for (const button of typoHandlingButtons) {
       round.lastWrong = null;
       renderPending();
       updateProgress();
+      if (round.endedAt === null) setStatus("Round in progress", "active");
     }
     renderTypoHandling();
     renderKeyboard();
-    typingArea.focus({ preventScroll: true });
+    focusPractice();
   });
 }
 fingerColorButton.addEventListener("click", () => {
   settings.fingerColors = !settings.fingerColors;
   saveSettings();
   renderKeyboard();
-  typingArea.focus({ preventScroll: true });
+  focusPractice();
 });
 hintButton.addEventListener("click", () => {
   settings.hints = !settings.hints;
   saveSettings();
   renderKeyboard();
-  typingArea.focus({ preventScroll: true });
+  focusPractice();
 });
 soundButton.addEventListener("click", () => {
   settings.sound = !settings.sound;
   saveSettings();
   if (settings.sound) previewKeySound();
   renderKeyboard();
-  typingArea.focus({ preventScroll: true });
+  focusPractice();
 });
 document.addEventListener("keyup", keyReleaseSound);
 keyboardButton.addEventListener("click", () => {
   settings.keyboard = !settings.keyboard;
   saveSettings();
   renderKeyboard();
-  typingArea.focus({ preventScroll: true });
+  focusPractice();
 });
 themeButton.addEventListener("click", () => {
   settings.theme = activeTheme() === "dark" ? "light" : "dark";
@@ -300,7 +297,9 @@ document.addEventListener("keydown", (event) => {
     handleDelete(true);
     return;
   }
-  if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+  // AltGr types characters such as { and @ on many layouts; on Windows it also reads as Control and Alt held together.
+  const altGr = event.key.length === 1 && event.getModifierState("AltGraph");
+  if (event.defaultPrevented || event.isComposing || event.metaKey || ((event.ctrlKey || event.altKey) && !altGr)) return;
   // The focus and profile menus and the Today panel handle their own keys while they are open.
   if (focusMenuOpen || profileMenuOpen || todayMenuOpen) return;
   if (settingsOpen && event.key === "Escape") {
@@ -310,17 +309,10 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (event.target.closest("input, select, textarea, [contenteditable]")) return;
-  if (libraryOpen) {
+  if (libraryOpen || historyOpen) {
     if (event.key === "Escape") {
       event.preventDefault();
-      if (!event.repeat) closeLibrary();
-    }
-    return;
-  }
-  if (historyOpen) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      if (!event.repeat) closeHistory();
+      if (!event.repeat) (libraryOpen ? closeLibrary : closeHistory)();
     }
     return;
   }

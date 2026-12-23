@@ -1,32 +1,39 @@
 /* Typing card */
 .practice { overflow: hidden; box-shadow: var(--card-shadow); transition: border-color .15s, box-shadow .15s; }
 .practice:has(.typing-area:focus) { border-color: var(--focus-line); box-shadow: 0 0 0 3px var(--focus-ring), var(--card-shadow); }
-.stats-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border-bottom: 1px solid var(--line-2); }
-.stat { min-width: 0; padding: 14px 22px; }
-.stat:not([hidden]) ~ .stat { border-left: 1px solid var(--line-2); }
+/* Live stats: one slim row of value-and-label pairs across the top of the card */
+.stats-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; min-height: 40px; margin: 0; padding: 5px 20px; border-bottom: 1px solid var(--line-2); }
+.stat { display: flex; flex: none; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px; min-width: 0; }
 .stat dt { font-size: 12.5px; font-weight: 500; color: var(--muted); }
-.stat dd { margin: 2px 0 0; font: 600 22px/1.3 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.stat-wpm { background: var(--wpm-bg); }
+.stat dd { margin: 0; font: 600 15px/1.3 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat-wpm { padding: 3px 10px; border-radius: 8px; background: var(--wpm-bg); }
 .stat-wpm dt { color: var(--accent-text); }
 .stat-wpm dd { color: var(--accent-ink); }
+.stat-budget { margin-left: auto; padding: 3px 10px; border-radius: 8px; transition: background .15s; }
+.stat-budget.warn { background: var(--danger-soft); }
+.stat-budget.warn :is(dt, dd) { color: var(--danger); }
+/* Race your best: how far ahead of, or behind, the marker you are */
+.stat-ghost { margin-left: auto; padding: 3px 10px; border-radius: 8px; background: var(--surface-3); transition: background .15s; }
+.stat-ghost:not([hidden]) ~ .stat-budget { margin-left: 0; }
+.stat-ghost.ahead { background: var(--success-soft); }
+.stat-ghost.ahead :is(dt, dd) { color: var(--success); }
 
-.typing-area { padding: clamp(20px, 3.4vw, 40px) clamp(18px, 3.4vw, 40px) 24px; cursor: text; }
+.typing-area { padding: 20px 28px 16px; cursor: text; }
 .typing-area:focus { outline: none; }
 .prompt {
   display: flex; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 10px;
-  min-height: 150px; margin-bottom: 24px;
+  min-height: 110px; margin-bottom: 16px;
   font: 500 clamp(1.6rem, 3.6vw, 2.5rem)/1.45 var(--mono);
   font-variant-ligatures: none; user-select: none;
 }
 .prompt.grouped { column-gap: .7em; }
-.prompt.short { min-height: 110px; font-size: clamp(1.9rem, 6vw, 3.4rem); }
 .prompt.long {
-  justify-content: flex-start; align-content: flex-start; min-height: 0; max-height: clamp(8.5rem, 27vh, 12.5rem);
+  justify-content: flex-start; align-content: flex-start; min-height: 0; max-height: calc(4 * 1.45em + 30px);
   overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
   font-size: clamp(1.3rem, 2.4vw, 1.75rem);
 }
 .prompt.prose {
-  display: block; min-height: 0; max-height: clamp(12rem, 42vh, 26rem); overflow-y: auto;
+  display: block; min-height: 0; max-height: calc(5 * 1.85em); overflow-y: auto;
   overscroll-behavior: contain; scrollbar-gutter: stable; padding-inline-end: 6px;
   font-size: clamp(1rem, 1.6vw, 1.3rem); font-weight: 450; line-height: 1.85;
 }
@@ -34,10 +41,9 @@
 .prompt.prose .chunk { max-width: 100%; flex-wrap: wrap; }
 .character { display: inline-block; width: 1.25ch; text-align: center; border-radius: 8px; }
 .prompt.prose .character { width: 1ch; border-radius: 4px; }
-.prompt.short .character { width: 1.4ch; }
 .character.space { position: relative; width: .85ch; }
 .character.space::before { content: "·"; position: absolute; inset: 0; visibility: hidden; }
-.character.space.current::before, .chunk:last-child .character.space:last-child::before { visibility: visible; }
+.character.space.current::before { visibility: visible; }
 /* In normal practice spaces are plain gaps: no dot, even at the cursor, whose highlight alone marks the
    space to type. */
 .prompt:not(.prose, .code) .character.space::before { visibility: hidden; }
@@ -94,7 +100,7 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 6px
 progress::-moz-progress-bar { background: var(--accent); border-radius: 6px; }
 .counter { font: 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 10px 14px 10px 22px; border-top: 1px solid var(--line-2); background: var(--surface-2); }
+.card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 6px 8px 6px 20px; border-top: 1px solid var(--line-2); background: var(--surface-2); }
 .status { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
 .status.active::before { background: var(--accent); }
@@ -121,7 +127,7 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 6px; }
 .result-tip strong { color: var(--ink); font-weight: 600; }
 .result-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 18px; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.result-actions kbd { padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, currentColor 18%, transparent); font: 500 11.5px var(--sans); }
+.result-actions kbd, .welcome-option kbd { padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, currentColor 18%, transparent); font: 500 11.5px var(--sans); }
 .result-progress { font-size: 13px; color: var(--muted); }
 .result-banner:focus { outline: none; }
 
@@ -141,7 +147,6 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 6px; }
 .welcome-option h3 { font-size: 16px; font-weight: 650; }
 .welcome-option p { font-size: 14px; color: var(--ink-2); }
 .welcome-option .button { margin-top: auto; }
-.welcome-option kbd { padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, currentColor 18%, transparent); font: 500 11.5px var(--sans); }
 .welcome-path { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; counter-reset: step; }
 .welcome-path li { counter-increment: step; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px; font-weight: 600; }
 .welcome-path li::before { content: counter(step) ". "; opacity: .7; }

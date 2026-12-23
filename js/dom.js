@@ -67,6 +67,8 @@ function element(tag, className = "", text) {
   return node;
 }
 
+const plural = (count, word, words = `${word}s`) => `${count.toLocaleString()} ${count === 1 ? word : words}`;
+
 function icon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "icon");
@@ -75,4 +77,11 @@ function icon(name) {
   use.setAttribute("href", `#i-${name}`);
   svg.append(use);
   return svg;
+}
+
+// Gives the keys back to what the practice card shows: the prompt, a finished attempt's results or the first-run
+// choice. Otherwise Return would press the control that was just clicked again.
+function focusPractice() {
+  const shown = [welcomePanel, resultBanner].find((panel) => !panel.hidden) ?? typingArea;
+  shown.focus({ preventScroll: true });
 }

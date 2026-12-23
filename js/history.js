@@ -24,8 +24,7 @@ function setHistoryOpen(open) {
 // Back from history: to the results banner if one is showing, otherwise to typing.
 function closeHistory() {
   setHistoryOpen(false);
-  if (!resultBanner.hidden) resultBanner.focus({ preventScroll: true });
-  else typingArea.focus({ preventScroll: true });
+  focusPractice();
 }
 
 const historyOutcomes = {
@@ -33,13 +32,11 @@ const historyOutcomes = {
 };
 
 function historyDay(time) {
-  const day = new Date(time);
-  const today = new Date();
-  const startOf = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const days = Math.round((startOf(today) - startOf(day)) / 86400000);
+  const days = daysAgo(time);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
-  return day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: day.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+  const day = new Date(time);
+  return day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: day.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 }
 
 // ---- History: overview, charts and keys ----------------------------------------
@@ -60,14 +57,10 @@ const addDays = (time, days) => {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days).getTime();
 };
 const startOfDay = (time) => addDays(time, 0);
-const dayKey = (time) => {
-  const date = new Date(time);
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-};
+const daysAgo = (time) => Math.round((startOfDay(Date.now()) - startOfDay(time)) / dayMs);
 const shortDate = (time) => new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const clockTime = (time) => new Date(time).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const mean = (values) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
-const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
 const currentRange = () => statRanges.find((range) => range.id === historyFilter.range);
 const rangeStart = (range) => range.days ? addDays(Date.now(), -(range.days - 1)) : -Infinity;
 
@@ -88,7 +81,7 @@ function summarize(entries) {
   const total = (key) => entries.reduce((sum, entry) => sum + (Number.isFinite(entry[key]) ? entry[key] : 0), 0);
   return {
     runs: entries.length, ms: total("ms"), keys: total("keys"), typos: total("typos"),
-    days: new Set(entries.map((entry) => dayKey(entry.at))).size,
+    days: new Set(entries.map((entry) => startOfDay(entry.at))).size,
     wpm: mean(speeds), bestWpm: speeds.length ? Math.max(...speeds) : null, accuracy: mean(accuracies)
   };
 }
@@ -96,13 +89,14 @@ function summarize(entries) {
 // Days in a row with at least one result: the current run counts back from today (or from yesterday,
 // while today has nothing yet), and the longest is the best run ever.
 function practiceStreaks() {
-  const days = new Set(settings.history.map((entry) => dayKey(entry.at)));
+  const days = new Set(settings.history.map((entry) => startOfDay(entry.at)));
+  const today = startOfDay(Date.now());
   let current = 0;
-  for (let day = days.has(dayKey(Date.now())) ? Date.now() : addDays(Date.now(), -1); days.has(dayKey(day)); day = addDays(day, -1)) current++;
+  for (let day = days.has(today) ? today : addDays(today, -1); days.has(day); day = addDays(day, -1)) current++;
   let longest = 0;
   let streak = 0;
   let previous = null;
-  for (const day of [...new Set(settings.history.map((entry) => startOfDay(entry.at)))].sort((a, b) => a - b)) {
+  for (const day of [...days].sort((a, b) => a - b)) {
     streak = previous !== null && addDays(previous, 1) === day ? streak + 1 : 1;
     longest = Math.max(longest, streak);
     previous = day;
@@ -520,34 +514,27 @@ const minKeyAttempts = 10;
 const formatRate = (rate) => `${(rate * 100).toFixed(rate > 0 && rate < .1 ? 1 : 0)}%`;
 const keyLabel = (key) => key === " " ? "space" : key === "\n" ? "return" : key.toUpperCase();
 
-function keyTotals() {
+// The two counts kept for each character (see settings.js), added up per physical key.
+function perPhysicalKey(counts) {
   const totals = new Map();
-  for (const [character, [hits, misses]] of Object.entries(settings.keyStats)) {
+  for (const [character, [first, second]] of Object.entries(counts)) {
     const key = shiftedToBase[character] ?? character.toLowerCase();
-    const total = totals.get(key) ?? { hits: 0, misses: 0 };
-    total.hits += hits;
-    total.misses += misses;
-    totals.set(key, total);
-  }
-  for (const total of totals.values()) {
-    total.attempts = total.hits + total.misses;
-    total.rate = total.attempts ? total.misses / total.attempts : 0;
+    const total = totals.get(key) ?? [0, 0];
+    totals.set(key, [total[0] + first, total[1] + second]);
   }
   return totals;
 }
 
+function keyTotals() {
+  return new Map([...perPhysicalKey(settings.keyStats)].map(([key, [hits, misses]]) => {
+    const attempts = hits + misses;
+    return [key, { misses, attempts, rate: attempts ? misses / attempts : 0 }];
+  }));
+}
+
 // Speed per physical key: the average gap before it, against your average over every key.
 function keyTimeTotals() {
-  const totals = new Map();
-  for (const [character, [sum, count]] of Object.entries(settings.keyTimes)) {
-    const key = shiftedToBase[character] ?? character.toLowerCase();
-    const total = totals.get(key) ?? { sum: 0, count: 0 };
-    total.sum += sum;
-    total.count += count;
-    totals.set(key, total);
-  }
-  for (const total of totals.values()) total.mean = total.sum / total.count;
-  return totals;
+  return new Map([...perPhysicalKey(settings.keyTimes)].map(([key, [sum, count]]) => [key, { count, mean: sum / count }]));
 }
 
 const speedSteps = [
@@ -578,7 +565,6 @@ function renderKeys() {
   const totals = keyTotals();
   const attempts = [...totals.values()].reduce((sum, total) => sum + total.attempts, 0);
   const misses = [...totals.values()].reduce((sum, total) => sum + total.misses, 0);
-  const times = keyTimeTotals();
   const pace = typingPace();
   get("keys-meta").textContent = !attempts ? "No keystrokes recorded yet."
     : !speed ? `${plural(attempts, "keystroke")} · ${formatRate(misses / attempts)} missed`
@@ -587,39 +573,58 @@ function renderKeys() {
   get("keys-card").hidden = attempts === 0;
   get("keys-mode").hidden = attempts === 0;
   if (attempts === 0) return;
+  get("keys-card").classList.toggle("speed", speed);
   get("keymap-title").textContent = speed ? "Time per key, in milliseconds" : "Miss rate by key";
   get("weak-title").textContent = speed ? "Slowest pairs" : "Keys to work on";
   get("heat-legend").setAttribute("aria-label", speed ? "Speed scale" : "Miss rate scale");
+  renderKeymap(speed ? speedReader(pace) : missReader(totals));
+  get("heat-legend").replaceChildren(...[...(speed ? speedSteps : heatSteps).map((step, index) => [step.label, `var(--heat-${index})`]), [`Under ${minKeyAttempts} tries`, ""]]
+    .map(([label, color]) => {
+      const item = element("li");
+      const swatch = element("span", "heat-swatch");
+      if (color) swatch.style.background = color;
+      item.append(swatch, label);
+      return item;
+    }));
+  get("weak-list").replaceChildren(...(speed ? slowPairRows(pace) : weakKeyRows(totals)));
+}
 
+// What the keymap shows on a key: `figure` under its name, `detail` in its tip, and `heat`, its step on the scale.
+function missReader(totals) {
+  return (key) => {
+    const total = totals.get(key);
+    if (!total) return { figure: "–", detail: "Not typed yet" };
+    if (total.attempts < minKeyAttempts) return { figure: "few", detail: `Typed ${plural(total.attempts, "time")}, not enough to tell yet` };
+    return {
+      figure: formatRate(total.rate), heat: heatSteps.findIndex((step) => total.rate < step.below),
+      detail: `${formatRate(total.rate)} missed: ${total.misses.toLocaleString()} of ${total.attempts.toLocaleString()}`
+    };
+  };
+}
+
+function speedReader(pace) {
+  const times = keyTimeTotals();
+  return (key) => {
+    const total = times.get(key);
+    if (!total) return { figure: "–", detail: "Not timed yet" };
+    if (total.count < minKeyAttempts) return { figure: "few", detail: `Timed ${plural(total.count, "time")}, not enough to tell yet` };
+    const figure = String(Math.round(total.mean));
+    if (!pace) return { figure, detail: `${figure} ms on average` };
+    const ratio = total.mean / pace;
+    return { figure, heat: speedSteps.findIndex((step) => ratio < step.below), detail: `${figure} ms on average, ${comparedWithAverage(ratio)}` };
+  };
+}
+
+function renderKeymap(read) {
   const keymap = get("keymap");
-  get("keys-card").classList.toggle("speed", speed);
   keymap.replaceChildren();
   const tip = chartTip(keymap);
-  const cell = (key, className = "") => {
+  const cell = (key, className) => {
+    const { figure, heat, detail } = read(key);
     const node = element("span", `keymap-key ${className}`.trim());
+    if (heat !== undefined) node.dataset.heat = String(heat);
+    node.append(element("span", "", keyLabel(key)), element("small", "", figure));
     const name = describeKey(key) === key ? keyLabel(key) : describeKey(key);
-    let detail;
-    if (speed) {
-      const total = times.get(key);
-      if (!total || total.count < minKeyAttempts) {
-        node.append(element("span", "", keyLabel(key)), element("small", "", total ? "few" : "–"));
-        detail = total ? `Timed ${plural(total.count, "time")}, not enough to tell yet` : "Not timed yet";
-      } else {
-        if (pace) node.dataset.heat = String(speedSteps.findIndex((step) => total.mean / pace < step.below));
-        node.append(element("span", "", keyLabel(key)), element("small", "", String(Math.round(total.mean))));
-        detail = `${Math.round(total.mean)} ms on average${pace ? `, ${comparedWithAverage(total.mean / pace)}` : ""}`;
-      }
-    } else {
-      const total = totals.get(key);
-      if (!total || total.attempts < minKeyAttempts) {
-        node.append(element("span", "", keyLabel(key)), element("small", "", total ? "few" : "–"));
-        detail = total ? `Typed ${plural(total.attempts, "time")}, not enough to tell yet` : "Not typed yet";
-      } else {
-        node.dataset.heat = String(heatSteps.findIndex((step) => total.rate < step.below));
-        node.append(element("span", "", keyLabel(key)), element("small", "", formatRate(total.rate)));
-        detail = `${formatRate(total.rate)} missed: ${total.misses.toLocaleString()} of ${total.attempts.toLocaleString()}`;
-      }
-    }
     node.tabIndex = 0;
     node.setAttribute("role", "img");
     node.setAttribute("aria-label", `${name}: ${detail}`);
@@ -640,46 +645,34 @@ function renderKeys() {
     row.append(...keys.map((key) => cell(key, key === " " ? "space" : key === "\n" ? "enter" : "")));
     keymap.insertBefore(row, tip);
   }
+}
 
-  const steps = speed ? speedSteps : heatSteps;
-  get("heat-legend").replaceChildren(...[...steps.map((step, index) => [step.label, `var(--heat-${index})`]), [`Under ${minKeyAttempts} tries`, ""]]
-    .map(([label, color]) => {
-      const item = element("li");
-      const swatch = element("span", "heat-swatch");
-      if (color) swatch.style.background = color;
-      item.append(swatch, label);
-      return item;
-    }));
-
-  const list = get("weak-list");
-  if (speed) {
-    // Pairs slower than your average key, slowest first.
-    const pairs = Object.entries(settings.pairTimes)
-      .map(([pair, [sum, count]]) => ({ pair, mean: sum / count, count }))
-      .filter(({ mean, count }) => count >= minTimedPairs && (!pace || mean > pace))
-      .sort((a, b) => b.mean - a.mean)
-      .slice(0, 8);
-    if (pairs.length === 0) {
-      list.replaceChildren(element("li", "weak-empty", pace
-        ? `No slow pairs: every pair of keys timed ${minTimedPairs} or more times is at or under your average.`
-        : `No pair of keys timed ${minTimedPairs} or more times yet.`));
-      return;
-    }
-    list.replaceChildren(...pairs.map(({ pair, mean, count }) =>
-      barRow(pairLabel(pair), mean / pairs[0].mean, `${Math.round(mean)} ms`, pace ? `${(mean / pace).toFixed(1)}× average` : plural(count, "time"))));
-    return;
+// Pairs slower than your average key, slowest first.
+function slowPairRows(pace) {
+  const pairs = Object.entries(settings.pairTimes)
+    .map(([pair, [sum, count]]) => ({ pair, mean: sum / count, count }))
+    .filter(({ mean, count }) => count >= minTimedPairs && (!pace || mean > pace))
+    .sort((a, b) => b.mean - a.mean)
+    .slice(0, 8);
+  if (pairs.length === 0) {
+    return [element("li", "weak-empty", pace
+      ? `No slow pairs: every pair of keys timed ${minTimedPairs} or more times is at or under your average.`
+      : `No pair of keys timed ${minTimedPairs} or more times yet.`)];
   }
+  return pairs.map(({ pair, mean, count }) =>
+    barRow(pairLabel(pair), mean / pairs[0].mean, `${Math.round(mean)} ms`, pace ? `${(mean / pace).toFixed(1)}× average` : plural(count, "time")));
+}
+
+// The keys missed most often, highest miss rate first.
+function weakKeyRows(totals) {
   const weak = [...totals]
     .filter(([, total]) => total.attempts >= minKeyAttempts && total.misses > 0)
     .sort(([, a], [, b]) => b.rate - a.rate || b.attempts - a.attempts)
     .slice(0, 8);
-  if (weak.length === 0) {
-    list.replaceChildren(element("li", "weak-empty", `No misses yet on any key typed ${minKeyAttempts} or more times.`));
-    return;
-  }
+  if (weak.length === 0) return [element("li", "weak-empty", `No misses yet on any key typed ${minKeyAttempts} or more times.`)];
   const highest = weak[0][1].rate;
-  list.replaceChildren(...weak.map(([key, total]) =>
-    barRow(keyLabel(key), total.rate / highest, formatRate(total.rate), `${total.misses.toLocaleString()} of ${total.attempts.toLocaleString()}`)));
+  return weak.map(([key, total]) =>
+    barRow(keyLabel(key), total.rate / highest, formatRate(total.rate), `${total.misses.toLocaleString()} of ${total.attempts.toLocaleString()}`));
 }
 
 // ---- The history page --------------------------------------------------------------
@@ -771,10 +764,10 @@ function renderResults() {
       exercise.append(element("span", "history-name", entry.name), element("span", "history-where", entry.where ?? ""));
       if (entry.line) exercise.append(element("span", "history-line", entry.line));
       if (entry.tip) exercise.title = `Tip: ${entry.tip}`;
-      const [outcomeText, tone] = historyOutcomes[entry.outcome] ?? ["Done", "good"];
+      const [outcomeText, tone] = Object.hasOwn(historyOutcomes, entry.outcome) ? historyOutcomes[entry.outcome] : historyOutcomes.done;
       const duration = entry.kind === "sprint" ? `${formatSeconds(entry.ms)} s` : formatTime(entry.ms);
       row.append(
-        element("td", "history-when", new Date(entry.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })),
+        element("td", "history-when", clockTime(entry.at)),
         exercise,
         element("td", `history-outcome ${tone}`, outcomeText),
         element("td", "num", entry.wpm == null ? "—" : String(entry.wpm)),

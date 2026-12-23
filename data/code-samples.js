@@ -1,6 +1,8 @@
 "use strict";
 
 // Multi-line code for the Code symbols focus: "@@ <language> <title>" starts each sample.
+// Leading spaces are indentation, which fills in automatically while typing; every other character, and Return at
+// each line end, is typed. Keep lines under about 60 characters and the text plain ASCII.
 // String.raw keeps backslashes as written; a backtick is ${"`"} and a dollar-brace is ${"${"}.
 const codeSampleText = String.raw`
 @@ py FizzBuzz

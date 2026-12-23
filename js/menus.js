@@ -38,18 +38,12 @@ function setFocusMenuOpen(open) {
 
 function chooseFocus(id) {
   setFocusMenuOpen(false);
+  if (id === settings.focus && settings.welcomed) {
+    focusPractice();
+    return;
+  }
   // Picking a focus also answers the first-run choice.
-  if (!settings.welcomed) {
-    settings.welcomed = true;
-    setFocus(id);
-    saveSettings();
-    startRound();
-    return;
-  }
-  if (id === settings.focus) {
-    typingArea.focus({ preventScroll: true });
-    return;
-  }
+  settings.welcomed = true;
   setFocus(id);
   saveSettings();
   startRound();
@@ -67,7 +61,7 @@ function renderResetModes() {
       updateTypoHelp();
       // Custom needs a number next, so its field gets the cursor.
       if (mode.id === "custom") typoLimitUp.focus({ preventScroll: true });
-      else typingArea.focus({ preventScroll: true });
+      else focusPractice();
     });
     return chip;
   }));
@@ -91,7 +85,7 @@ function activeProfile() {
 const profileInitial = (name) => ([...name.trim()][0] ?? "?").toLocaleUpperCase();
 
 function relativeDay(time) {
-  const days = Math.round((startOfDay(Date.now()) - startOfDay(time)) / dayMs);
+  const days = daysAgo(time);
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
   return days < 30 ? `${days} days ago` : `on ${shortDate(time)}`;

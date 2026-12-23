@@ -382,7 +382,7 @@ function renderMisses() {
     fill.style.width = `${count / most * 100}%`;
     bar.append(fill);
     const item = element("li");
-    item.append(element("kbd", "", describeKey(key)), bar, element("span", "miss-count", `${count} ${count === 1 ? "miss" : "misses"}`));
+    item.append(element("kbd", "", describeKey(key)), bar, element("span", "miss-count", plural(count, "miss", "misses")));
     return item;
   }));
   const inlineMisses = get("missed-inline");

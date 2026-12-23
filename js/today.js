@@ -68,9 +68,10 @@ function planWarmup(area) {
   const review = reviewLesson(area);
   const targets = [...weak.keys.map(describeKey), ...weak.pairs.map(pairLabel)];
   return [
-    weak.mode === "weak"
-      ? { name: "Weak keys", detail: targets.join("  "), view: "practice", item: weak }
-      : { name: "Weak keys", detail: "A mix for now: weak keys need a few more rounds", view: "practice", item: weak },
+    {
+      name: "Weak keys", detail: weak.mode === "weak" ? targets.join("  ") : "A mix for now: weak keys need a few more rounds",
+      view: "practice", item: weak
+    },
     {
       name: review.current ? "Lesson mix" : "Review", detail: `Lesson ${review.lesson.number}: ${review.lesson.name}`,
       view: "practice", item: reviewPractice(review, warmupLength), review
@@ -96,8 +97,10 @@ function startWarmup() {
   const area = currentArea();
   const steps = plannedWarmup?.area === area ? plannedWarmup.steps : planWarmup(area);
   plannedWarmup = null;
+  // Restarting still leads back to where the first start left from, not to the step being typed.
+  const returnView = warmup?.returnView ?? settings.view;
   if (warmup) endWarmup();
-  warmup = { area, steps, index: 0, ms: 0, returnView: settings.view };
+  warmup = { area, steps, index: 0, ms: 0, returnView };
   setTodayMenuOpen(false);
   runWarmupStep();
 }

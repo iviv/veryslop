@@ -71,7 +71,7 @@ function startCourse(area) {
 
 function closeLibrary() {
   setLibraryOpen(false);
-  typingArea.focus({ preventScroll: true });
+  focusPractice();
 }
 
 function renderProgressCard() {

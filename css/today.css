@@ -19,7 +19,6 @@
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: grid; gap: 14px; width: 320px; padding: 14px 16px 16px;
   border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 18px 50px rgb(0 0 0 / 16%);
 }
-.today-panel[hidden] { display: none; }
 .today-panel-title { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .today-progress { margin-top: -8px; }
 .today-figure { font-size: 14px; color: var(--ink-2); }
