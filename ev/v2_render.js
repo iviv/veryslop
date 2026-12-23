@@ -679,14 +679,14 @@ async function processRawEmail(input, run, source = null) {
         currentEmail = email;
         lastInput = { input, source };
         const dkimParser = new DkimParser();
-        email.dkim = new DkimValidator().getRawHeaderFields(email.rawHeaders)
+        email.dkim = email.headerFields
             .filter(field => field.key === 'dkim-signature')
             .map((field, index) => dkimParser.parse(field.raw.slice(field.raw.indexOf(':') + 1), index));
 
         summaryState.checks = {};
         summaryState.arc = null;
         summaryState.reported = reportedAtDelivery(email);
-        summaryState.spam = HeaderInsights.spamVerdicts(headerFieldList(email));
+        summaryState.spam = HeaderInsights.spamVerdicts(email.headerFields);
         Object.assign(summaryState, { bimi: null, dmarcDto: null, spfDto: null, logoImg: null, logoFailed: false,
             contentSignals: [], domainSignals: [], domainDone: false, glance: null, links: null, attachments: [] });
         for (const id of Object.keys(jumpState)) delete jumpState[id];
@@ -1084,7 +1084,7 @@ function glanceChecks(email) {
     const ownName = ownNameAsSender(email);
     if (ownName) add('warn', `The sender's name, "${ownName}", is taken from your own address`, 'section-summary', { row: 'from', mark: 'name', short: 'Name taken from your address' });
     else if (firstHeader(email, 'Delivered-To') || firstHeader(email, 'X-Original-To')) add('ok', 'The sender\'s name isn\'t borrowed from your address', 'section-summary');
-    const fields = headerFieldList(email);
+    const fields = email.headerFields;
     const issues = HeaderInsights.anomalies(fields, { delivery: DeliveryRecords.assess(email) });
     for (const issue of issues) {
         if (issue.kind === 'forged-results') add('fail', 'A results header may be forged', 'section-headers', { label: 'Suspicious' });
@@ -1950,7 +1950,7 @@ function domainWalkthrough(ctx) {
         <p>${ctx.stsRecord ? `MTA-STS is announced. The policy itself is a file at ${code('https://mta-sts.' + domain + '/.well-known/mta-sts.txt')}; this page can't read it (that site doesn't allow pages opened from a file), so open it to see the rules.`
             : 'No MTA-STS policy.'} ${ctx.tlsRecord ? `TLS reports go to ${code(EmailDns.parseTags(ctx.tlsRecord).tags.rua || 'an unspecified address')}.` : 'No TLS reporting address.'}</p>`));
 
-    const commands = [...questions.map(entry => `dig +short ${entry.type} ${entry.name}`), `curl -s ${registration.url || 'https://rdap.org/domain/' + registered}`];
+    const commands = [...questions.map(entry => EmailDns.digCommand(entry.type, entry.name, true)), `curl -s ${registration.url || 'https://rdap.org/domain/' + registered}`];
     return explainWrap('How this page checked the sender\'s domain, step by step.', steps, [], domainStandards())
         .replace('<h4>Standards</h4>', `<h4>Repeat it yourself</h4><pre class="tech-value code explain-commands">${escapeHtml([...new Set(commands)].join('\n'))}</pre><h4>Standards</h4>`);
 }
@@ -2328,18 +2328,6 @@ headersOutput.addEventListener('click', event => {
     if (group) headersUi.groups[group.dataset.group] = group.getAttribute('aria-expanded') !== 'true';
 });
 
-// Every header field in message order (newest first), with its value unfolded.
-function headerFieldList(email) {
-    if (!email.headerFields) {
-        email.headerFields = new DkimValidator().getRawHeaderFields(email.rawHeaders).map((field, index) => {
-            const colon = field.raw.indexOf(':');
-            return { index, key: field.key, instance: field.instance, name: field.raw.slice(0, colon).trim(),
-                value: field.raw.slice(colon + 1).replace(/\r?\n[ \t]+/g, ' ').trim(), raw: field.raw };
-        });
-    }
-    return email.headerFields;
-}
-
 function highlight(text, query) {
     if (!query) return escapeHtml(text);
     const lower = text.toLowerCase();
@@ -2394,7 +2382,7 @@ function displayHeaders() {
         headersUi.openRows.clear();
         headersUi.groups = {};
     }
-    const fields = headerFieldList(currentEmail);
+    const fields = currentEmail.headerFields;
     const showSignedOnly = headersSignedToggle.getAttribute('aria-pressed') === 'true';
     const query = headersSearch.value.trim().toLowerCase();
     const matches = field => !query || field.name.toLowerCase().includes(query) || field.value.toLowerCase().includes(query)
@@ -2503,7 +2491,7 @@ function displayHeaders() {
 // Received and X-Received fields in header order (newest first), so internal steps
 // such as Gmail's X-Received land between the hops around them.
 function traceHeaders(email) {
-    return new DkimValidator().getRawHeaderFields(email.rawHeaders)
+    return email.headerFields
         .filter(field => field.key === 'received' || field.key === 'x-received')
         .map(field => ({ name: field.key === 'received' ? 'Received' : 'X-Received', value: field.raw.slice(field.raw.indexOf(':') + 1).trim() }));
 }
@@ -3308,7 +3296,7 @@ function explainQuestion(entry) {
     const answer = entry.error ? `<span class="status-fail">Lookup failed</span> <span class="explain-muted">${escapeHtml(entry.error)}</span>`
         : !entry.records?.length ? '<span class="explain-muted">No records</span>'
         : entry.records.map(record => `<code>${breakable(entry.type === 'TXT' ? EmailDns.txt(record) : record.replace(/\.$/, ''))}</code>`).join(' ');
-    return `<li class="explain-op"><span class="spf-dns-cmd" title="Click to copy">dig +short ${entry.type} ${escapeHtml(entry.name)}</span>
+    return `<li class="explain-op"><span class="spf-dns-cmd" title="Click to copy">${escapeHtml(EmailDns.digCommand(entry.type, entry.name, true))}</span>
         <span class="explain-arrow" aria-hidden="true">→</span><span class="explain-answer">${answer}</span></li>`;
 }
 
@@ -3602,7 +3590,7 @@ function spfWalkthrough(spfDto) {
                 DKIM signature from that domain could.</p>`;
     steps.push(explainStep(steps.length + 1, 'What it means for the From address', [rfcLink(7489, '3.1'), rfcLink(7489, '3.1.2')], dmarcBody));
 
-    const commands = [...spfDto.operations.map(entry => `dig +short ${entry.type} ${entry.name}`), ...(ip ? [`dig +short -x ${ip}`] : [])];
+    const commands = [...spfDto.operations.map(entry => EmailDns.digCommand(entry.type, entry.name, true)), ...(ip ? [`dig +short -x ${ip}`] : [])];
     return `
         <div class="explain">${explainToolbar}
             <p class="explain-intro">How this page reached the SPF result, step by step, with the DNS questions it asked and
@@ -3726,7 +3714,7 @@ function deliveredDkim(dkim) {
 
 // Which copy of each listed header the verifier signs: the bottom-most one not used yet, or none (signed as absent).
 function dkimHeaderPicks(dkim) {
-    const fields = headerFieldList(currentEmail).filter(field => !(field.key === 'dkim-signature' && field.instance === dkim.signatureIndex));
+    const fields = currentEmail.headerFields.filter(field => !(field.key === 'dkim-signature' && field.instance === dkim.signatureIndex));
     const used = new Set();
     return dkim.signedHeaders.map(name => {
         const key = name.toLowerCase();
@@ -3838,7 +3826,7 @@ function dkimWalkthrough(dkim, result) {
     return `<div class="explain">${explainToolbar}
         <p class="explain-intro">How this page checked the signature from ${domain}, step by step.</p>
         <ol class="explain-steps">${steps.join('')}</ol>
-        ${dkim.dnsQuestion?.name ? `<h4>Repeat it yourself</h4><pre class="tech-value code explain-commands">dig +short TXT ${escapeHtml(dkim.dnsQuestion.name)}</pre>` : ''}
+        ${dkim.dnsQuestion?.name ? `<h4>Repeat it yourself</h4><pre class="tech-value code explain-commands">${escapeHtml(EmailDns.digCommand('TXT', dkim.dnsQuestion.name, true))}</pre>` : ''}
         <h4>Standards</h4>
         <ul class="explain-standards">
             <li>${rfcLink(6376)} DomainKeys Identified Mail (DKIM) signatures</li>
@@ -3945,7 +3933,7 @@ function dmarcStandards() {
 }
 
 function explainWrap(intro, steps, questions, standards) {
-    const commands = [...new Set(questions.map(entry => `dig +short ${entry.type} ${entry.name}`))];
+    const commands = [...new Set(questions.map(entry => EmailDns.digCommand(entry.type, entry.name, true)))];
     return `<div class="explain">${explainToolbar}
         <p class="explain-intro">${intro}</p>
         <ol class="explain-steps">${steps.join('')}</ol>
@@ -4414,7 +4402,7 @@ function displayDkimResult(i, dkim, result) {
             ${detailDisclosureIcon}<span>Key record</span><span class="toggle-meta">${escapeHtml(keyName)}</span>
         </button>
         <div id="dkim-dns-${i}" class="disclosure-panel is-rows hidden">${detailRows([
-            { label: 'Key lookup command', value: dkim.dnsCommand || 'dig TXT ' + keyName },
+            { label: 'Key lookup command', value: dkim.dnsCommand || EmailDns.digCommand('TXT', keyName) },
             { label: 'Raw key record', html: recordHtml(dnsOutput), copy: dnsOutput }])}
             ${dkim.dnsTags ? `<div class="detail-heading">Key record tags</div>${tagRows(dkim.dnsTags)}` : ''}
         </div>`, dkimWalkthrough(dkim, result));

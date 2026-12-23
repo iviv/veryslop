@@ -6,10 +6,12 @@
   const endpoint = 'https://cloudflare-dns.com/dns-query';
   const types = { A: 1, PTR: 12, MX: 15, TXT: 16, AAAA: 28 };
 
-  function normalizeName(value, allowUnderscore = false) {
+  // Host names by default. With anyLabel, any name DNS can be asked about: _dmarc.example.com, or an SPF macro's
+  // user+tag.example.com.
+  function normalizeName(value, anyLabel = false) {
     if (typeof value !== 'string') return null;
     const name = value.replace(/\.$/, '').toLowerCase();
-    const label = allowUnderscore ? /^[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?$/ : /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+    const label = anyLabel ? /^[!-~]+$/ : /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
     if (!name || name.length > 253 || name.split('.').some(part => part.length > 63 || !label.test(part))) return null;
     return name;
   }
@@ -80,6 +82,23 @@
     throw new Error('DNS alias loop');
   }
 
+  // Trims spaces, tabs and line breaks only: String.trim() would also take the last byte of a UTF-8 "à" in a byte
+  // string. A loop, because /[ \t]+$/ takes quadratic time on a long run of spaces inside the value.
+  function trimWhitespace(value) {
+    let start = 0;
+    let end = value.length;
+    while (start < end && ' \t\r\n'.includes(value[start])) start++;
+    while (end > start && ' \t\r\n'.includes(value[end - 1])) end--;
+    return value.slice(start, end);
+  }
+
+  // A lookup as a command to copy into a terminal. The message or a DNS record can choose the name, so one with
+  // anything but plain letters in it is quoted: "$(...)" must not run. -q keeps "@" or "+" from being read as an option.
+  function digCommand(type, name, short = false) {
+    const safe = /^[\w.-]+$/.test(name) ? name : "-q '" + String(name).replace(/'/g, "'\\''") + "'";
+    return 'dig ' + (short ? '+short ' : '') + type + ' ' + safe;
+  }
+
   function txt(raw) {
     if (!raw.startsWith('"')) return raw;
     const chunks = [...raw.matchAll(/"((?:\\.|[^"\\])*)"/g)];
@@ -87,6 +106,8 @@
       value.length === 3 ? String.fromCharCode(Number(value)) : value)).join('');
   }
 
+  // The "tag=value; tag=value" lists of DKIM, ARC and DMARC. error is set when any part is malformed or repeated,
+  // and tags still holds the rest: DKIM rejects such a list, DMARC reads past the mistake.
   function parseTags(value) {
     const tags = Object.create(null);
     let error = null;
@@ -98,10 +119,10 @@
         error = 'Invalid or duplicate tag';
         continue;
       }
-      tags[match[1]] = match[2].replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
+      tags[match[1]] = trimWhitespace(match[2]);
     }
     return { tags, error };
   }
 
-  return { lookup, exists, clearCache, normalizeName, mailboxDomain, txt, parseTags };
+  return { lookup, exists, clearCache, normalizeName, mailboxDomain, trimWhitespace, digCommand, txt, parseTags };
 }));

@@ -1,45 +1,50 @@
 (function(root, factory) {
-  if (typeof module === 'object' && module.exports) {
-    // Node.js
-    const dkim = require('./v2_dkim_validator');
-    module.exports = factory(require('./v2_dns'), require('./v2_public_suffix'), dkim);
-  } else {
-    // Browser globals
-    const modules = factory(root.EmailDns, root.PublicSuffix);
-    root.EmailDTO = modules.EmailDTO;
-    root.EmailParser = modules.EmailParser;
-    root.parseEmail = modules.parseEmail;
-    root.decodeMimeWords = modules.decodeMimeWords;
-    root.EmailAddress = modules.EmailAddress;
-    root.IpAddress = modules.IpAddress;
-    root.parseMailDate = modules.parseMailDate;
-    root.MimeParser = modules.MimeParser;
-    root.HeaderInsights = modules.HeaderInsights;
-    root.SendingServices = modules.SendingServices;
-    root.DeliveryRecords = modules.DeliveryRecords;
-    root.RelayParser = modules.RelayParser;
-    root.RelayDTO = modules.RelayDTO;
-    root.ServerValidationParser = modules.ServerValidationParser;
-    root.ServerValidationDTO = modules.ServerValidationDTO;
-  }
-}(typeof self !== 'undefined' ? self : this, function(dns, suffixes, dkimModule) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./v2_dns'), require('./v2_public_suffix'));
+  else Object.assign(root, factory(root.EmailDns, root.PublicSuffix));
+}(typeof self !== 'undefined' ? self : this, function(dns, suffixes) {
 
-  /**
-   * Data Transfer Object for the parsed email.
-   */
-  class EmailDTO {
-    constructor(rawText, rawHeaders, headers, body, dkim = []) {
-      this.rawText = rawText;
-      this.rawHeaders = rawHeaders;
-      this.headers = headers;
-      this.body = body;
-      this.dkim = dkim;
+  // The bytes of text: one per character for a byte string (a file as read, kept that way so signatures can be
+  // checked and any charset decoded), UTF-8 for pasted text.
+  function textBytes(text, wire) {
+    if (!wire) return new TextEncoder().encode(text);
+    const bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return bytes;
+  }
+
+  // Header fields in order. raw is the field as written, with CRLF line ends, which signatures cover; value is
+  // unfolded and readable; instance counts the fields of the same name above it. In a byte string, values are
+  // decoded as UTF-8 (RFC 6532) where they're valid UTF-8.
+  function splitHeaders(block, wire) {
+    const fields = [];
+    const counts = new Map();
+    let lines = null;
+    for (const line of block.split(/\r?\n/)) {
+      if (/^[ \t]/.test(line)) {
+        lines?.push(line);
+        continue;
+      }
+      const colon = line.indexOf(':');
+      lines = colon > 0 ? [line] : null;
+      if (!lines) continue;
+      const name = dns.trimWhitespace(line.slice(0, colon));
+      const key = name.toLowerCase();
+      const instance = counts.get(key) || 0;
+      counts.set(key, instance + 1);
+      fields.push({ index: fields.length, key, instance, name, lines });
     }
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    return fields.map(({ lines, ...field }) => {
+      const raw = lines.join('\r\n');
+      let value = dns.trimWhitespace([lines[0].slice(lines[0].indexOf(':') + 1), ...lines.slice(1)].map(dns.trimWhitespace).join(' '));
+      if (wire && /[\x80-\xff]/.test(value)) {
+        try { value = decoder.decode(textBytes(value, true)); }
+        catch { /* Another charset: left as it is. */ }
+      }
+      return { ...field, value, raw };
+    });
   }
 
-  /**
-   * Class responsible for parsing email text.
-   */
   class EmailParser {
     parseBytes(bytes) {
       // A byte string keeps wire octets intact, including non-UTF-8 body data.
@@ -51,79 +56,30 @@
     }
 
     parse(rawText, wireBytes = false) {
-      // Messages saved from an mbox start with a "From sender date" separator line, which isn't a header.
-      rawText = rawText.replace(/^From (?![ \t]*:)[^\r\n]*\r?\n/, '');
-      const match = rawText.match(/\r\n\r\n|\n\n/);
-      let rawHeaders = rawText;
-      let body = '';
+      // What can stand before the first header: a byte order mark from an editor, blank lines from a loose copy and
+      // paste, and the "From sender date" separator line of a message saved from an mbox.
+      rawText = rawText.replace(/^(?:\ufeff|\xef\xbb\xbf)?(?:[ \t]*\r?\n)*/, '').replace(/^From (?![ \t]*:)[^\r\n]*\r?\n/, '');
+      const blankLine = rawText.match(/\r?\n\r?\n/);
+      const rawHeaders = blankLine ? rawText.slice(0, blankLine.index) : rawText;
+      const body = blankLine ? rawText.slice(blankLine.index + blankLine[0].length) : '';
 
-      if (match) {
-        rawHeaders = rawText.substring(0, match.index);
-        body = rawText.substring(match.index + match[0].length);
-      }
-
+      // Values by header name, spelled as the first field of that name spells it; a repeated header has an array.
       const headers = Object.create(null);
-      const headerKeys = new Map();
-      const lines = rawHeaders.split(/\r?\n/);
-      let currentKey = null;
-
-      for (const line of lines) {
-        if (/^[ \t]/.test(line)) {
-          if (!currentKey) continue;
-          const val = headers[currentKey];
-          if (Array.isArray(val)) {
-            val[val.length - 1] += ' ' + line.trim();
-          } else {
-            headers[currentKey] += ' ' + line.trim();
-          }
+      const names = new Map();
+      const headerFields = splitHeaders(rawHeaders, wireBytes);
+      for (const { key, name, value } of headerFields) {
+        if (!names.has(key)) {
+          names.set(key, name);
+          headers[name] = value;
+        } else if (Array.isArray(headers[names.get(key)])) {
+          headers[names.get(key)].push(value);
         } else {
-          const separatorIndex = line.indexOf(':');
-          if (separatorIndex !== -1) {
-            const key = line.substring(0, separatorIndex).trim();
-            const value = line.substring(separatorIndex + 1).trim();
-
-            const lowerKey = key.toLowerCase();
-            if (!headerKeys.has(lowerKey)) headerKeys.set(lowerKey, key);
-            const headerKey = headerKeys.get(lowerKey);
-
-            if (Object.prototype.hasOwnProperty.call(headers, headerKey)) {
-              if (Array.isArray(headers[headerKey])) {
-                headers[headerKey].push(value);
-              } else {
-                headers[headerKey] = [headers[headerKey], value];
-              }
-            } else {
-              headers[headerKey] = value;
-            }
-            currentKey = headerKey;
-          } else {
-            currentKey = null;
-          }
+          headers[names.get(key)] = [headers[names.get(key)], value];
         }
       }
-
-      if (wireBytes) {
-        const decoder = new TextDecoder('utf-8', { fatal: true });
-        const decode = value => {
-          try { return decoder.decode(Uint8Array.from(value, char => char.charCodeAt(0))); }
-          catch { return value; }
-        };
-        for (const key of Object.keys(headers)) {
-          const value = headers[key];
-          headers[key] = Array.isArray(value) ? value.map(decode) : decode(value);
-        }
-      }
-
-      const email = new EmailDTO(rawText, rawHeaders, headers, body, []);
       // Pasted headers (e.g. from a mail client's "Show original") often come without the body.
-      email.headersOnly = !body.trim();
-      email.wireBytes = wireBytes;
-      return email;
+      return { rawHeaders, headerFields, headers, body, wireBytes, headersOnly: !body.trim(), dkim: [] };
     }
-  }
-
-  function parseEmail(rawText) {
-    return new EmailParser().parse(rawText);
   }
 
   function decodeMimeWord(charset, encoding, payload) {
@@ -147,8 +103,8 @@
 
   function decodeMimeWords(value) {
     // RFC 2047 keeps encoded words out of quoted strings, but senders put them there anyway
-    // ("=?utf-8?Q?...?=" <a@b>) and mail clients decode them, so a quote also ends a word.
-    const pattern = /(?<![^\s"])=\?([^\s?"]+)\?([qb])\?([\x21\x23-\x3e\x40-\x7e]+)\?=(?![^\s"])/gi;
+    // ("=?utf-8?Q?...?=" <a@b>) and mail clients decode them, so a quote also ends a word. A comment's bracket does too.
+    const pattern = /(?<![^\s"(])=\?([^\s?"]+)\?([qb])\?([\x21\x23-\x3e\x40-\x7e]+)\?=(?![^\s")])/gi;
     let text = '';
     let offset = 0;
     let previousDecoded = false;
@@ -294,24 +250,41 @@
     return Date.UTC(year, month, Number(day), Number(hour), Number(minute), Number(second), millis) - offset * 60000;
   }
 
+  // Each outermost comment becomes a space. A bracket with no partner stays.
   function withoutComments(text) {
-    let previous;
-    do {
-      previous = text;
-      text = text.replace(/\([^()]*\)/g, ' ');
-    } while (text !== previous);
-    return text;
+    const kept = [];
+    const open = [];
+    for (const char of text) {
+      if (char === ')' && open.length) {
+        kept.length = open.pop();
+        kept.push(' ');
+        continue;
+      }
+      if (char === '(') open.push(kept.length);
+      kept.push(char);
+    }
+    return kept.join('');
   }
 
-  class RelayDTO {
-    constructor() {
-      this.hops = [];
-    }
+  // The word after "from", "by" or "with" in a Received header without its comments.
+  function receivedClause(text, name) {
+    return text.match(new RegExp('(?:^|[\\s;])' + name + '\\s+([^\\s;]+)', 'i'))?.[1] ?? null;
+  }
+
+  // The address the message came from, in a Received header. The receiving server writes the one it saw in a comment:
+  // "from [10.0.0.5] (unknown [192.0.2.1]) by ...", so that comes before the name or address the sender gave (HELO).
+  function receivedPeer(header) {
+    const text = header.replace(/\s+/g, ' ');
+    const from = text.match(/^ ?from (.+?) by /i)?.[1].replace(/\b(?:helo|ehlo)[ =]+[^ ()]+/gi, ' ');
+    if (from === undefined) return text.match(/\[(?:IPv6:)?[\da-f:.]+\]/gi)?.map(ip => ip.slice(1, -1)).find(plainIp) ?? null;
+    const comment = from.includes('(') ? from.indexOf('(') : from.length;
+    const words = part => part.match(/[^ ()[\];,=]+/g) || [];
+    return [...words(from.slice(comment)), ...words(from.slice(0, comment))].find(plainIp) ?? null;
   }
 
   class RelayParser {
     parse(receivedHeaders) {
-      const dto = new RelayDTO();
+      const dto = { hops: [] };
       if (!receivedHeaders) return dto;
 
       const headers = Array.isArray(receivedHeaders) ? receivedHeaders : [receivedHeaders];
@@ -328,26 +301,19 @@
 
         // The date follows the last ';'. Some servers (SendGrid, for one) leave out the ';', so then
         // take the last date in the header.
-        const tail = header.match(/;\s*([^;]+)$/)?.[1].replace(/\s+/g, ' ');
-        const dates = tail?.match(dateLike) || cleanHeader.match(dateLike);
-        hop.date = (tail && tail.match(dateLike) ? tail.match(dateLike)[0] : dates?.at(-1) ?? tail ?? '').trim() || null;
+        const tail = cleanHeader.slice(cleanHeader.lastIndexOf(';') + 1);
+        hop.date = (tail.match(dateLike)?.[0] ?? cleanHeader.match(dateLike)?.at(-1) ?? (tail === cleanHeader ? '' : tail)).trim() || null;
         if (hop.date) {
             const ts = parseMailDate(hop.date);
             const fallback = Number.isNaN(ts) ? Date.parse(hop.date) : ts;
             if (!Number.isNaN(fallback)) hop.timestamp = fallback;
         }
 
-        const clause = name => clauses.match(new RegExp('(?:^|[\\s;])' + name + '\\s+([^\\s;]+)', 'i'))?.[1] ?? null;
-        hop.from = clause('from');
-        hop.by = clause('by');
-        hop.with = /\bwith\s+Microsoft\s+SMTP\s+Server\b/i.test(clauses) ? 'Microsoft SMTP' : clause('with');
+        hop.from = receivedClause(clauses, 'from');
+        hop.by = receivedClause(clauses, 'by');
+        hop.with = /\bwith\s+Microsoft\s+SMTP\s+Server\b/i.test(clauses) ? 'Microsoft SMTP' : receivedClause(clauses, 'with');
 
-        const ipMatch = cleanHeader.match(/\[(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\]/) ||
-                        cleanHeader.match(/\[(IPv6:[a-fA-F0-9:.]+)\]/i) ||
-                        cleanHeader.match(/\[([a-fA-F0-9]*:[a-fA-F0-9:]*:[a-fA-F0-9:.]*)\]/) ||
-                        // Microsoft writes "from host (203.0.113.5)" with no brackets.
-                        cleanHeader.match(/\bfrom\s+[^\s;()]+\s+\(([0-9a-fA-F:.]+)\)/i);
-        if (ipMatch && (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ipMatch[1]) || parseIpv6(ipMatch[1]))) hop.ip = ipMatch[1];
+        hop.ip = receivedPeer(header);
 
         hop.helo = cleanHeader.match(/\bhelo[=\s]+([^\s)\];]+)/i)?.[1] ?? null;
         const tlsMatch = cleanHeader.match(/\b(?:version=|using\s+)(TLS|SSL)v?(\d)(?:[._](\d))?/i);
@@ -367,16 +333,6 @@
       }
 
       return dto;
-    }
-  }
-
-  class ServerValidationDTO {
-    constructor() {
-      this.service = null;
-      this.results = [];
-      this.fullHeader = null;
-      // Every Authentication-Results header, topmost (most recent) first.
-      this.headers = [];
     }
   }
 
@@ -400,6 +356,7 @@
         clause.comment += char;
       } else if (char === '(') {
         depth = 1;
+        clause.text += ' ';
         if (clause.comment) clause.comment += ' ';
       } else if (char === '"') {
         quoted = true;
@@ -419,34 +376,31 @@
     return /^[a-z0-9_.-]+(?:\/\d+)?\s*=/i.test(text || '');
   }
 
+  // The name=value pairs of a clause, such as smtp.mailfrom=a.example; the first of a repeated name counts.
+  function resultProperties(text) {
+    const props = Object.create(null);
+    for (const [, name, quoted, bare] of text.matchAll(/(?:^|[\s;])([a-z][\w.-]*)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^\s;]+))/gi)) {
+      props[name.toLowerCase()] ??= quoted?.replace(/\\(.)/g, '$1') ?? bare;
+    }
+    return props;
+  }
+
   class ServerValidationParser {
+    static clauses = resultClauses;
+    static properties = resultProperties;
+
     parseOne(header) {
       const clauses = resultClauses(header);
       // Microsoft leaves out the server name and starts with the first result.
       const named = clauses.length && !isResultClause(clauses[0].text);
-      const [service = null, version = null] = named ? clauses[0].text.split(/\s+/) : [];
+      const service = named ? clauses[0].text.split(' ')[0] : null;
       const results = [];
       for (const clause of named ? clauses.slice(1) : clauses) {
         const match = clause.text.match(/^([a-z0-9_.-]+)(?:\/\d+)?\s*=\s*([a-z0-9_-]+)\s*(.*)$/i);
         if (!match) continue;
-        const props = {};
-        for (const [, key, raw] of match[3].matchAll(/([a-z0-9_.-]+)\s*=\s*("(?:[^"\\]|\\.)*"|[^\s;]+)/gi)) {
-          props[key.toLowerCase()] = raw.replace(/^"|"$/g, '');
-        }
-        results.push({ method: match[1].toLowerCase(), result: match[2].toLowerCase(), props, comment: clause.comment || null,
-          raw: clause.text + (clause.comment ? ' (' + clause.comment + ')' : '') });
+        results.push({ method: match[1].toLowerCase(), result: match[2].toLowerCase(), props: resultProperties(match[3]), comment: clause.comment || null });
       }
-      return { service, version, results, raw: header };
-    }
-
-    parse(headerValue) {
-      const dto = new ServerValidationDTO();
-      const headers = (Array.isArray(headerValue) ? headerValue : [headerValue]).filter(value => typeof value === 'string');
-      dto.headers = headers.map(header => this.parseOne(header));
-      if (dto.headers.length) {
-        Object.assign(dto, { service: dto.headers[0].service, results: dto.headers[0].results, fullHeader: dto.headers[0].raw });
-      }
-      return dto;
+      return { service, results, raw: header };
     }
   }
 
@@ -469,26 +423,9 @@
       return aliases[domain] || domain;
     }
 
-    // Header fields in order, split the way the DKIM verifier splits them, so indexes match the Headers view.
-    function traceFields(rawHeaders) {
-      const fields = [];
-      let current = null;
-      for (const line of String(rawHeaders || '').split(/\r?\n/)) {
-        if (/^[ \t]/.test(line)) {
-          if (current) current.value += ' ' + line.trim();
-          continue;
-        }
-        const colon = line.indexOf(':');
-        current = colon > 0 ? { index: fields.length, name: line.slice(0, colon).trim().toLowerCase(), value: line.slice(colon + 1).trim() } : null;
-        if (current) fields.push(current);
-      }
-      return fields;
-    }
-
     // The server a Received header names in its "by" (who wrote it) or "from" (who handed the message over) clause.
-    function receivedClause(value, name) {
-      const host = withoutComments(value.replace(/\s+/g, ' ')).match(new RegExp('(?:^|[\\s;])' + name + '\\s+([^\\s;]+)', 'i'))?.[1];
-      return host ? host.replace(/\.$/, '').toLowerCase() : null;
+    function receivedHost(value, name) {
+      return receivedClause(withoutComments(value.replace(/\s+/g, ' ')), name)?.replace(/\.$/, '').toLowerCase() || null;
     }
 
     // The server a record names: Authentication-Results' first word, or Received-SPF's receiver= (or the
@@ -536,10 +473,10 @@
 
     function assess(email) {
       if (email.deliveryRecords) return email.deliveryRecords;
-      const fields = traceFields(email.rawHeaders);
+      const fields = email.headerFields.map(({ index, key, value }) => ({ index, name: key, value }));
       const hops = fields.filter(field => field.name === 'received').map(field => {
-        const by = receivedClause(field.value, 'by');
-        const from = receivedClause(field.value, 'from');
+        const by = receivedHost(field.value, 'by');
+        const from = receivedHost(field.value, 'from');
         return { index: field.index, by, org: by ? organization(by) : null, from, fromOrg: from ? organization(from) : null, value: field.value };
       });
       const receiving = hops.find(hop => hop.org)?.org || null;
@@ -581,29 +518,43 @@
     return { assess, explain, organization };
   })();
 
-  // Exact IPv6 parsing, so addresses that carry an IPv4 inside them can be unwrapped.
-  function parseIpv6(text) {
-    let value = String(text ?? '').trim().replace(/^\[|\]$/g, '').replace(/^IPv6:/i, '').toLowerCase();
-    const dotted = value.match(/^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/);
-    if (dotted) {
-      const octets = dotted[2].split('.').map(Number);
-      if (octets.some(octet => octet > 255)) return null;
-      value = dotted[1] + ((octets[0] << 8) | octets[1]).toString(16) + ':' + ((octets[2] << 8) | octets[3]).toString(16);
+  // --- IP addresses ---
+  // An address as 16-bit words, 2 for IPv4 and 8 for IPv6, or null when it isn't exactly an address.
+  function ipWords(text) {
+    if (!text.includes(':')) {
+      const octets = text.split('.');
+      if (octets.length !== 4 || !octets.every(octet => /^(?:0|[1-9]\d{0,2})$/.test(octet) && Number(octet) <= 255)) return null;
+      const [a, b, c, d] = octets.map(Number);
+      return [a * 256 + b, c * 256 + d];
     }
-    const halves = value.split('::');
+    const halves = text.split('::');
     if (halves.length > 2) return null;
     const parts = halves.map(half => half ? half.split(':') : []);
-    if (parts.flat().some(part => !/^[0-9a-f]{1,4}$/.test(part))) return null;
+    // The last 32 bits can be written as an IPv4 address.
+    const last = parts.at(-1);
+    if (last.at(-1)?.includes('.')) {
+      const ipv4 = ipWords(last.pop());
+      if (!ipv4) return null;
+      last.push(...ipv4.map(word => word.toString(16)));
+    }
+    if (parts.flat().some(part => !/^[0-9a-f]{1,4}$/i.test(part))) return null;
     const missing = 8 - parts.flat().length;
     if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
-    const words = halves.length === 1 ? parts[0] : [...parts[0], ...Array(missing).fill('0'), ...parts[1]];
-    return words.map(word => parseInt(word, 16));
+    return [...parts[0], ...Array(missing).fill('0'), ...(parts[1] || [])].map(part => parseInt(part, 16));
+  }
+
+  // The same for an address as headers write it: "[192.0.2.1]", "IPv6:2001:db8::1".
+  function plainIp(text) {
+    const value = String(text ?? '').trim().replace(/^\[|\]$/g, '').replace(/^IPv6:/i, '');
+    const words = ipWords(value);
+    if (!words) return null;
+    return words.length === 2 ? { text: value, v6: false, words } : { text: words.map(word => word.toString(16)).join(':'), v6: true, words };
   }
 
   // The IPv4 address carried inside an IPv6 address, for the formats that embed one.
   function embeddedIpv4(text) {
-    const words = parseIpv6(text);
-    if (!words) return null;
+    const { words, v6 } = plainIp(text) || {};
+    if (!v6) return null;
     const ipv4 = (high, low) => [high >> 8, high & 255, low >> 8, low & 255].join('.');
     const zero = (from, to) => words.slice(from, to).every(word => word === 0);
     if (words[0] === 0x2002) return { ipv4: ipv4(words[1], words[2]), kind: '6to4' };
@@ -622,13 +573,6 @@
   };
   const registryNames = { arin: 'ARIN', ripencc: 'RIPE NCC', apnic: 'APNIC', lacnic: 'LACNIC', afrinic: 'AFRINIC' };
   const ownerCache = new Map();
-
-  function plainIp(text) {
-    const value = String(text ?? '').trim().replace(/^\[|\]$/g, '').replace(/^IPv6:/i, '');
-    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(value) && value.split('.').every(octet => Number(octet) <= 255)) return { text: value, v6: false };
-    const words = parseIpv6(value);
-    return words ? { text: words.map(word => word.toString(16)).join(':'), v6: true, words } : null;
-  }
 
   // "396479 | 204.220.171.0/24 | US | arin | 1995-01-05" and "396479 | US | arin | 2017-06-21 | MAILGUN-US - Mailgun Technologies Inc., US"
   function parseCymru(text) {
@@ -702,39 +646,55 @@
     return ownerCache.get(ip.text);
   }
 
-  const IpAddress = { parseIpv6, embeddedIpv4, networkOwner, parseCymru, rdapSummary, clearCache: () => ownerCache.clear() };
+  const IpAddress = { words: ipWords, embeddedIpv4, receivedPeer, networkOwner, clearCache: () => ownerCache.clear() };
 
   // --- MIME structure: the parts of a message, decoded, with their types and file names ---
-  function headerFields(block) {
-    const fields = [];
-    for (const line of block.split(/\r?\n/)) {
-      if (/^[ \t]/.test(line) && fields.length) fields.at(-1).value += ' ' + line.trim();
-      else if (line.includes(':')) fields.push({ name: line.slice(0, line.indexOf(':')).trim().toLowerCase(), value: line.slice(line.indexOf(':') + 1).trim() });
-    }
-    return fields;
-  }
-
   // "text/plain; charset=utf-8", including RFC 2231 forms such as filename*=UTF-8''na%C3%AFve.pdf
   function headerParams(value) {
-    const [main, ...rest] = String(value || '').match(/(?:"(?:[^"\\]|\\.)*"|[^;])+/g) || [''];
-    const params = {};
-    const pieces = {};
+    const [main, ...rest] = splitParams(String(value || ''));
+    const firstWord = text => text.trim().split(/[\s(]/, 1)[0];
+    const params = Object.create(null);
+    const pieces = Object.create(null);
+    const extended = Object.create(null);
     for (const item of rest) {
       const at = item.indexOf('=');
       if (at < 0) continue;
       const key = item.slice(0, at).trim().toLowerCase();
       let raw = item.slice(at + 1).trim();
-      if (raw.startsWith('"')) raw = raw.slice(1, -1).replace(/\\(.)/g, '$1');
+      const quoted = raw.match(/^"((?:[^"\\]|\\.)*)/);
+      if (quoted) raw = quoted[1].replace(/\\(.)/g, '$1');
+      // An unquoted value ends at a space or a comment, but file names written that way contain both.
+      else if (!/^(?:file)?name\b/.test(key)) raw = firstWord(raw);
       const continued = key.match(/^([^*]+)\*(\d+)(\*?)$/);
       if (continued) (pieces[continued[1]] ||= []).push({ index: Number(continued[2]), raw, encoded: Boolean(continued[3]) });
-      else if (key.endsWith('*')) params[key.slice(0, -1)] = decodeExtended(raw, true);
+      else if (key.endsWith('*')) extended[key.slice(0, -1)] = decodeExtended(raw, true);
       else params[key] = raw;
     }
     for (const [key, list] of Object.entries(pieces)) {
       list.sort((a, b) => a.index - b.index);
-      params[key] = decodeExtended(list.map(piece => piece.raw).join(''), list[0].encoded);
+      // Only the pieces marked with a final * are percent-encoded, so a "%" in any other piece is itself.
+      const encoded = list[0].encoded;
+      extended[key] = decodeExtended(list.map(piece => encoded && !piece.encoded ? piece.raw.replace(/%/g, '%25') : piece.raw).join(''), encoded);
     }
-    return { value: main.trim().toLowerCase(), params };
+    // Senders add a plain filename= beside filename*= for old software, so the extended one wins.
+    return { value: firstWord(main).toLowerCase(), params: Object.assign(params, extended) };
+  }
+
+  // Splits at each ";" outside a quoted string. A quote that never closes is an ordinary character.
+  function splitParams(value) {
+    const items = [''];
+    const lastQuote = value.lastIndexOf('"');
+    let quoted = false;
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] === ';' && !quoted) {
+        items.push('');
+        continue;
+      }
+      if (quoted && value[i] === '\\') items[items.length - 1] += value[i++];
+      else if (value[i] === '"') quoted = !quoted && i < lastQuote;
+      items[items.length - 1] += value[i] ?? '';
+    }
+    return items;
   }
 
   function decodeExtended(raw, encoded) {
@@ -742,16 +702,22 @@
     const match = raw.match(/^([^']*)'[^']*'(.*)$/);
     const charset = match ? match[1] || 'utf-8' : 'utf-8';
     const text = match ? match[2] : raw;
-    const bytes = [];
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] === '%' && /^[0-9a-f]{2}$/i.test(text.slice(i + 1, i + 3))) {
-        bytes.push(parseInt(text.slice(i + 1, i + 3), 16));
-        i += 2;
-      } else {
-        bytes.push(text.charCodeAt(i) & 255);
-      }
+    return decodeCharset(decodeEscapes(textBytes(text, false), '%'), charset);
+  }
+
+  // Bytes written as a marker and two hex digits: %C3 in RFC 2231 parameters, =C3 in quoted-printable.
+  function decodeEscapes(encoded, marker) {
+    const escape = marker.charCodeAt(0);
+    const hex = code => code >= 48 && code <= 57 ? code - 48 : code >= 65 && code <= 70 ? code - 55 : code >= 97 && code <= 102 ? code - 87 : -1;
+    const bytes = new Uint8Array(encoded.length);
+    let size = 0;
+    for (let i = 0; i < encoded.length; i++) {
+      const high = encoded[i] === escape ? hex(encoded[i + 1]) : -1;
+      const low = high < 0 ? -1 : hex(encoded[i + 2]);
+      bytes[size++] = low < 0 ? encoded[i] : high * 16 + low;
+      if (low >= 0) i += 2;
     }
-    return decodeCharset(Uint8Array.from(bytes), charset);
+    return bytes.subarray(0, size);
   }
 
   function decodeCharset(bytes, charset) {
@@ -762,33 +728,20 @@
     }
   }
 
-  function stringBytes(text, wire) {
-    return wire ? Uint8Array.from(text, char => char.charCodeAt(0) & 255) : new TextEncoder().encode(text);
-  }
-
   // Returns the decoded bytes, plus the text as-is when a pasted (already decoded) part needs no decoding.
   function decodeTransfer(raw, encoding, wire) {
     if (encoding === 'base64') {
       try {
         return { bytes: Uint8Array.from(atob(raw.replace(/[^A-Za-z0-9+/=]/g, '')), char => char.charCodeAt(0)) };
       } catch {
-        return { bytes: stringBytes(raw, wire) };
+        return { bytes: textBytes(raw, wire) };
       }
     }
     if (encoding === 'quoted-printable') {
-      const text = raw.replace(/=\r?\n/g, '');
-      const bytes = [];
-      for (let i = 0; i < text.length; i++) {
-        if (text[i] === '=' && /^[0-9a-f]{2}$/i.test(text.slice(i + 1, i + 3))) {
-          bytes.push(parseInt(text.slice(i + 1, i + 3), 16));
-          i += 2;
-        } else {
-          bytes.push(...stringBytes(text[i], wire));
-        }
-      }
-      return { bytes: Uint8Array.from(bytes) };
+      // A "=" at the end of a line joins it to the next, whatever spaces a server added after it.
+      return { bytes: decodeEscapes(textBytes(raw.replace(/=[ \t]*\r?\n/g, ''), wire), '=') };
     }
-    return wire ? { bytes: stringBytes(raw, true) } : { bytes: stringBytes(raw, false), text: raw };
+    return wire ? { bytes: textBytes(raw, true) } : { bytes: textBytes(raw, false), text: raw };
   }
 
   function splitMultipart(body, boundary) {
@@ -814,14 +767,14 @@
   class MimeParser {
     parse(email) {
       this.count = 0;
-      return this.parsePart(headerFields(email.rawHeaders), email.body, Boolean(email.wireBytes), 0, 'text/plain');
+      return this.parsePart(email.headerFields, email.body, Boolean(email.wireBytes), 0, 'text/plain');
     }
 
     parsePart(fields, body, wire, depth, defaultType) {
-      const field = name => fields.find(entry => entry.name === name)?.value;
+      const field = name => fields.find(entry => entry.key === name)?.value;
       const type = headerParams(field('content-type') || defaultType);
       const disposition = headerParams(field('content-disposition') || '');
-      const encoding = (field('content-transfer-encoding') || '7bit').trim().toLowerCase();
+      const encoding = headerParams(field('content-transfer-encoding') || '7bit').value;
       const rawName = disposition.params.filename || type.params.name || null;
       const part = {
         contentType: type.value || defaultType, charset: type.params.charset || null, disposition: disposition.value || null,
@@ -832,10 +785,13 @@
       if (part.contentType.startsWith('multipart/') && type.params.boundary && depth < 20 && this.count < 500) {
         const childDefault = part.contentType === 'multipart/digest' ? 'message/rfc822' : 'text/plain';
         for (const chunk of splitMultipart(body, type.params.boundary)) {
-          const split = chunk.match(/\r?\n\r?\n/);
-          const headerBlock = chunk.startsWith('\r\n') || chunk.startsWith('\n') || !split ? '' : chunk.slice(0, split.index);
-          const childBody = headerBlock ? chunk.slice(split.index + split[0].length) : chunk.replace(/^\r?\n/, '');
-          part.children.push(this.parsePart(headerFields(headerBlock), childBody, wire, depth + 1, childDefault));
+          // A part that starts with a blank line has no headers. One with no blank line at all is only headers, when
+          // its first line looks like one.
+          const blankLine = chunk.startsWith('\r\n') ? 0 : chunk.indexOf('\r\n\r\n');
+          const onlyHeaders = blankLine < 0 && /^[!-9;-~]+:/.test(chunk);
+          const headerBlock = onlyHeaders ? chunk : chunk.slice(0, Math.max(blankLine, 0));
+          const childBody = onlyHeaders ? '' : headerBlock ? chunk.slice(blankLine + 4) : chunk.replace(/^\r\n/, '');
+          part.children.push(this.parsePart(splitHeaders(headerBlock, wire), childBody, wire, depth + 1, childDefault));
         }
         part.size = part.children.reduce((sum, child) => sum + child.size, 0);
         return part;
@@ -919,7 +875,7 @@
     function fromClause(value) {
       const clause = String(value).replace(/\s+/g, ' ').match(/^\s*from\s+(\S+)\s*(\([^)]*\))?/i);
       if (!clause) return { helo: null, looked: [] };
-      const names = text => (text.match(/(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*/gi) || []).map(name => name.toLowerCase());
+      const names = text => (text.toLowerCase().match(/[a-z0-9-]+(?:\.[a-z0-9-]+)*/g) || []).filter(name => /\.[a-z][a-z0-9-]*$/.test(name));
       return { helo: names(clause[1])[0] || null, looked: clause[2] ? names(clause[2]) : [] };
     }
 
@@ -996,7 +952,7 @@
       }).sort((a, b) => a.network - b.network || strength[b.best.kind] - strength[a.best.kind]);
     }
 
-    return { services, byDomain, forHeader, detect };
+    return { forHeader, detect };
   })();
 
   // --- Header insights: what a header is for, how to group them, spam verdicts and warning signs ---
@@ -1023,6 +979,7 @@
     }
 
     const notes = {
+      __proto__: null, // so a header named "constructor" has no note
       'from': 'The author shown to you. DMARC checks this domain.',
       'sender': 'Who actually sent it on the author\'s behalf, such as an assistant or a mailing list.',
       'reply-to': 'Where replies go, if not to From.',
@@ -1202,14 +1159,8 @@
       return issues;
     }
 
-    return { singletons, groups, category, describe, spamVerdicts, anomalies };
+    return { groups, category, describe, spamVerdicts, anomalies };
   })();
 
-  const exports = { EmailDTO, EmailParser, parseEmail, decodeMimeWords, EmailAddress, IpAddress, parseMailDate, MimeParser, HeaderInsights, SendingServices, DeliveryRecords, RelayDTO, RelayParser, ServerValidationDTO, ServerValidationParser };
-
-  if (dkimModule) {
-    Object.assign(exports, dkimModule);
-  }
-
-  return exports;
+  return { textBytes, EmailParser, decodeMimeWords, EmailAddress, IpAddress, parseMailDate, MimeParser, HeaderInsights, SendingServices, DeliveryRecords, RelayParser, ServerValidationParser };
 }));

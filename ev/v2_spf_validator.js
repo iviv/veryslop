@@ -1,11 +1,11 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     const parser = require('./v2_email_parser');
-    module.exports = factory(require('./v2_dns'), parser.EmailAddress, parser.DeliveryRecords);
+    module.exports = factory(require('./v2_dns'), parser.EmailAddress, parser.IpAddress, parser.DeliveryRecords, parser.ServerValidationParser);
   } else {
-    Object.assign(root, factory(root.EmailDns, root.EmailAddress, root.DeliveryRecords));
+    Object.assign(root, factory(root.EmailDns, root.EmailAddress, root.IpAddress, root.DeliveryRecords, root.ServerValidationParser));
   }
-}(typeof self !== 'undefined' ? self : this, function (dns, address, delivery) {
+}(typeof self !== 'undefined' ? self : this, function (dns, address, ipAddress, delivery, ResultsParser) {
   const verdicts = { '+': 'Pass', '-': 'Fail', '~': 'SoftFail', '?': 'Neutral' };
 
   class SpfError extends Error {
@@ -15,29 +15,24 @@
     }
   }
 
-  function parseIp(text) {
-    if (!text.includes(':')) {
-      const octets = text.split('.');
-      if (octets.length !== 4 || !octets.every(value => /^(?:0|[1-9]\d{0,2})$/.test(value) && Number(value) <= 255)) return null;
-      return { bits: 32, value: octets.reduce((value, byte) => (value << 8n) + BigInt(byte), 0n), macro: text };
-    }
+  // The characters SPF macros may use in a rule's domain (RFC 7208 section 7.1); %{c}, %{r} and %{t} are for exp= only.
+  const macroString = /^(?:[^%]|%[%_-]|%\{[slodiphv](?:0*[1-9]\d*)?r?[-.+,/_=]*\})+$/i;
 
-    if (text.includes('.')) {
-      const colon = text.lastIndexOf(':');
-      const ipv4 = parseIp(text.slice(colon + 1));
-      if (!ipv4 || ipv4.bits !== 32) return null;
-      text = text.slice(0, colon + 1) + (ipv4.value >> 16n).toString(16) + ':' + (ipv4.value & 65535n).toString(16);
-    }
-    const sides = text.split('::');
-    if (sides.length > 2) return null;
-    const left = sides[0] ? sides[0].split(':') : [];
-    const right = sides[1] ? sides[1].split(':') : [];
-    const missing = 8 - left.length - right.length;
-    if (sides.length === 1 ? missing !== 0 : missing < 1) return null;
-    const groups = [...left, ...Array(missing).fill('0'), ...right];
-    if (!groups.every(value => /^[\da-f]{1,4}$/i.test(value))) return null;
-    const hex = groups.map(value => value.toLowerCase().padStart(4, '0')).join('');
-    return { bits: 128, value: BigInt('0x' + hex), macro: [...hex].join('.') };
+  function parseIp(text) {
+    const words = ipAddress.words(text);
+    if (!words) return null;
+    const hex = words.map(word => word.toString(16).padStart(4, '0')).join('');
+    return { bits: words.length * 16, value: BigInt('0x' + hex), macro: words.length === 2 ? text : [...hex].join('.') };
+  }
+
+  // An IPv4 client of an IPv6 server can be recorded as ::ffff:192.0.2.1. SPF checks it as IPv4.
+  function clientIp(text) {
+    const embedded = ipAddress.embeddedIpv4(text);
+    return parseIp(embedded?.kind === 'IPv4-mapped' ? embedded.ipv4 : text);
+  }
+
+  function reverseZone(ip) {
+    return ip.macro.split('.').reverse().join('.') + (ip.bits === 32 ? '.in-addr.arpa' : '.ip6.arpa');
   }
 
   function matchesCidr(ip, network, prefix = ip.bits) {
@@ -56,13 +51,19 @@
   function parsePolicy(record) {
     const terms = [];
     const modifiers = new Map();
+    // Checked for every rule up front: a syntax error anywhere makes the whole policy a PermError, even one
+    // behind a rule that matches.
+    const domainSpec = value => {
+      if (value !== undefined && !macroString.test(value)) throw new SpfError('PermError', 'Invalid SPF macro');
+      return value;
+    };
     for (const token of record.split(/ +/).slice(1).filter(Boolean)) {
-      const modifier = token.match(/^([a-z][a-z0-9_.-]*)=(.+)$/i);
+      const modifier = token.match(/^([a-z][a-z0-9_.-]*)=(.*)$/i);
       if (modifier) {
         const name = modifier[1].toLowerCase();
         if (name !== 'redirect' && name !== 'exp') continue;
         if (modifiers.has(name)) throw new SpfError('PermError', 'Duplicate SPF modifier');
-        modifiers.set(name, modifier[2]);
+        modifiers.set(name, domainSpec(modifier[2]));
         continue;
       }
 
@@ -78,13 +79,13 @@
       }
       const dnsAddress = mechanism.match(/^(a|mx)(?::((?:%\{[^}]+\}|%(?!\{)|[^/%])+))?(?:\/(\d+))?(?:\/\/(\d+))?$/i);
       if (dnsAddress) {
-        terms.push({ token, qualifier, type: dnsAddress[1].toLowerCase(), target: dnsAddress[2],
+        terms.push({ token, qualifier, type: dnsAddress[1].toLowerCase(), target: domainSpec(dnsAddress[2]),
           ipv4Prefix: prefixLength(dnsAddress[3], 32), ipv6Prefix: prefixLength(dnsAddress[4], 128) });
         continue;
       }
       const domainMechanism = mechanism.match(/^(include|exists|ptr):(.+)$/i);
       if (domainMechanism) {
-        terms.push({ token, qualifier, type: domainMechanism[1].toLowerCase(), target: domainMechanism[2] });
+        terms.push({ token, qualifier, type: domainMechanism[1].toLowerCase(), target: domainSpec(domainMechanism[2]) });
         continue;
       }
       if (/^(all|ptr)$/i.test(mechanism)) {
@@ -99,39 +100,6 @@
   function headerValues(headers, name) {
     const value = address.getHeader(headers, name);
     return Array.isArray(value) ? value : value ? [value] : [];
-  }
-
-  function traceClauses(header) {
-    let clause = { text: '', comment: '' };
-    const clauses = [clause];
-    let depth = 0;
-    // Semicolons in quoted values and comments do not separate methods or properties.
-    for (const [token] of header.matchAll(/"(?:[^"\\]|\\.)*"|\\.|[();]|[^"\\();]+|["\\]/g)) {
-      if (token === '(') {
-        if (!depth) clause.text += ' ';
-        depth++;
-      } else if (token === ')' && depth) {
-        depth--;
-        if (!depth) clause.comment += ' ';
-      } else if (depth) {
-        clause.comment += token;
-      } else if (token === ';') {
-        clause = { text: '', comment: '' };
-        clauses.push(clause);
-      } else {
-        clause.text += token;
-      }
-    }
-    return clauses;
-  }
-
-  function traceProperties(text) {
-    const fields = new Map();
-    for (const [, name, quoted, bare] of text.matchAll(/(?:^|[\s;])([a-z][\w.-]*)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^\s;]+))/gi)) {
-      const key = name.toLowerCase();
-      if (!fields.has(key)) fields.set(key, quoted?.replace(/\\(.)/g, '$1') ?? bare);
-    }
-    return fields;
   }
 
   function envelopeFrom(value, allowDomain = false) {
@@ -152,37 +120,36 @@
   function readSpfReports(email) {
     const records = delivery.assess(email);
     const trusted = name => records.trusted(name).map(record => record.value);
+    const known = /^(pass|fail|softfail|neutral|none|temperror|permerror)$/;
     const received = trusted('received-spf').flatMap(header => {
-      const clauses = traceClauses(header);
-      const result = clauses[0].text.match(/^\s*(pass|fail|softfail|neutral|none|temperror|permerror)\b/i)?.[1];
-      if (!result) return [];
-      const props = traceProperties(clauses.map(clause => clause.text).join(';'));
+      const clauses = ResultsParser.clauses(header);
+      const result = clauses[0]?.text.match(/^[a-z]+/i)?.[0].toLowerCase();
+      if (!known.test(result)) return [];
+      const props = ResultsParser.properties(clauses.map(clause => clause.text).join(';'));
       const hintedIp = clauses[0].comment.match(/\bdesignates\s+(\S+)\s+as\b/i)?.[1];
       return [{
-        result: result.toLowerCase(), source: 'Received-SPF',
-        envelope: envelopeFrom(props.get('envelope-from'), true),
-        ip: peerIp(props.get('client-ip')) || peerIp(hintedIp),
-        helo: dns.mailboxDomain(props.get('helo')),
-        receiver: dns.mailboxDomain(props.get('receiver')),
-        heloOnly: props.get('identity')?.toLowerCase() === 'helo'
+        result, source: 'Received-SPF',
+        envelope: envelopeFrom(props['envelope-from'], true),
+        ip: peerIp(props['client-ip']) || peerIp(hintedIp),
+        helo: dns.mailboxDomain(props.helo),
+        receiver: dns.mailboxDomain(props.receiver),
+        heloOnly: props.identity?.toLowerCase() === 'helo'
       }];
     });
+    const parser = new ResultsParser();
     const auth = trusted('authentication-results').flatMap(header => {
-      const clauses = traceClauses(header);
-      const receiver = dns.mailboxDomain(clauses[0].text.trim().split(/[\s/]+/)[0]);
-      return clauses.flatMap(({ text, comment }) => {
-        const match = text.match(/^\s*spf(?:\/\d+)?\s*=\s*(pass|fail|softfail|neutral|none|temperror|permerror)\b(.*)$/i);
-        if (!match) return [];
-        const props = traceProperties(match[2]);
-        const reason = traceProperties(props.get('reason') || '');
-        const hintedIp = comment.match(/\b(?:sender IP is|designates)\s+(\[?(?:IPv6:)?[\da-f:.]+\]?)/i)?.[1];
-        return [{
-          result: match[1].toLowerCase(), source: 'Authentication-Results', receiver,
-          envelope: envelopeFrom(props.get('smtp.mailfrom') ?? reason.get('smtp.mailfrom'), true),
-          ip: peerIp(props.get('smtp.remote-ip') ?? props.get('client-ip') ?? reason.get('client-ip')) || peerIp(hintedIp),
-          helo: dns.mailboxDomain(props.get('smtp.helo') ?? reason.get('smtp.helo')),
-          heloOnly: !props.has('smtp.mailfrom') && !reason.has('smtp.mailfrom') && props.has('smtp.helo')
-        }];
+      const { service, results } = parser.parseOne(header);
+      const receiver = dns.mailboxDomain(service?.split('/')[0]);
+      return results.filter(entry => entry.method === 'spf' && known.test(entry.result)).map(({ result, props, comment }) => {
+        const reason = ResultsParser.properties(props.reason || '');
+        const hintedIp = comment?.match(/\b(?:sender IP is|designates)\s+(\[?(?:IPv6:)?[\da-f:.]+\]?)/i)?.[1];
+        return {
+          result, source: 'Authentication-Results', receiver,
+          envelope: envelopeFrom(props['smtp.mailfrom'] ?? reason['smtp.mailfrom'], true),
+          ip: peerIp(props['smtp.remote-ip'] ?? props['client-ip'] ?? reason['client-ip']) || peerIp(hintedIp),
+          helo: dns.mailboxDomain(props['smtp.helo'] ?? reason['smtp.helo']),
+          heloOnly: !('smtp.mailfrom' in props) && !('smtp.mailfrom' in reason) && 'smtp.helo' in props
+        };
       });
     });
     const ignored = records.records.filter(record => !record.trusted &&
@@ -191,14 +158,12 @@
   }
 
   function relayPeer(header) {
-    const from = header.match(/^\s*from\s+(.+?)\s+by\s+([^\s;(]+)/i);
-    if (!from) return null;
-    const peers = from[1].matchAll(/\[([^\]]+)\]|([^\s()[\];]+)/g);
-    const ip = Array.from(peers, match => peerIp(match[1] ?? match[2])).find(Boolean);
+    const [, from, by] = header.replace(/\s+/g, ' ').match(/^ ?from (.+?) by ([^ ;(]+)/i) || [];
+    const ip = from && peerIp(ipAddress.receivedPeer(header));
     if (!ip) return null;
     return {
-      ip, source: 'Received', helo: dns.mailboxDomain(from[1].split(/\s+/)[0]),
-      receiver: dns.mailboxDomain(from[2])
+      ip, source: 'Received', helo: dns.mailboxDomain(from.split(' ')[0]),
+      receiver: dns.mailboxDomain(by)
     };
   }
 
@@ -258,7 +223,7 @@
 
     // Records each question and its answer, tagged with the policy and rule that asked it, when the budget keeps a log.
     async lookup(name, type, budget, countVoid = true) {
-      const entry = budget?.log ? { ...budget.context, type, name, records: null, error: null } : null;
+      const entry = budget.log ? { ...budget.context, type, name, records: null, error: null } : null;
       if (entry) budget.log.push(entry);
       let records;
       try {
@@ -269,12 +234,16 @@
       }
       if (entry) entry.records = records;
       // Only lookups made for rules count toward the void limit, not the first policy lookup (RFC 7208 section 4.6.4).
-      if (budget && countVoid && !records.length && ++budget.voids > 2) throw new SpfError('PermError', 'SPF void lookup limit exceeded');
+      // It counts rules, so an mx with several IPv4-only hosts, checked for an IPv6 sender, is one.
+      if (countVoid && !records.length && budget.voidRule !== budget.context) {
+        budget.voidRule = budget.context;
+        if (++budget.voids > 2) throw new SpfError('PermError', 'SPF void lookup limit exceeded');
+      }
       return records;
     }
 
     async fetchSPF(domain, budget, countVoid = true) {
-      const dnsCommand = 'dig TXT ' + domain;
+      const dnsCommand = dns.digCommand('TXT', domain);
       const answers = await this.lookup(domain, 'TXT', budget, countVoid);
       const records = answers.map(rawDns => ({ rawDns, record: dns.txt(rawDns) }))
         .filter(({ record }) => /^v=spf1(?: |$)/i.test(record));
@@ -286,16 +255,21 @@
       if (++budget.terms > 10) throw new SpfError('PermError', 'SPF DNS lookup limit exceeded');
     }
 
+    // The names the client's IP maps to and back. A failed lookup drops only that name (RFC 7208 section 5.5):
+    // reverse DNS is often broken, and that isn't an error in the policy.
     async validatedPtr(ip, budget) {
+      const lookup = (name, type) => this.lookup(name, type, budget).catch(error => {
+        if (error instanceof SpfError) throw error;
+        return [];
+      });
       if (!budget.ptr) {
         budget.ptr = (async () => {
-          const reverse = ip.macro.split('.').reverse().join('.') + (ip.bits === 32 ? '.in-addr.arpa' : '.ip6.arpa');
-          const names = await this.lookup(reverse, 'PTR', budget);
+          const names = await lookup(reverseZone(ip), 'PTR');
           const validated = [];
           for (const value of names.slice(0, 10)) {
             const name = dns.normalizeName(value);
             if (!name) continue;
-            const records = await this.lookup(name, ip.bits === 32 ? 'A' : 'AAAA', budget);
+            const records = await lookup(name, ip.bits === 32 ? 'A' : 'AAAA');
             if (records.some(text => matchesCidr(ip, parseIp(text)))) validated.push(name);
           }
           return validated;
@@ -309,11 +283,8 @@
       const { ip, mailbox, helo } = session;
       let result = '';
       let end = 0;
-      const macros = /%(?:[%_-]|\{([a-z])(\d*)(r?)([-.+,/_=]*)\})/gi;
-      for (const match of spec.matchAll(macros)) {
-        const literal = spec.slice(end, match.index);
-        if (literal.includes('%')) throw new SpfError('PermError', 'Invalid SPF macro');
-        result += literal;
+      for (const match of spec.matchAll(/%(?:[%_-]|\{([a-z])(\d*)(r?)([-.+,/_=]*)\})/gi)) {
+        result += spec.slice(end, match.index);
         end = match.index + match[0].length;
         if (!match[1]) {
           result += { '%%': '%', '%_': ' ', '%-': '%20' }[match[0]];
@@ -327,18 +298,18 @@
           const names = await this.validatedPtr(ip, budget);
           values.p = names.find(name => name === domain) || names.find(name => name.endsWith('.' + domain)) || names[0] || 'unknown';
         }
-        if (!Object.hasOwn(values, key) || (digits && Number(digits) === 0)) throw new SpfError('PermError', 'Invalid SPF macro');
         if (!values[key]) {
           throw new SpfError('Unavailable', key === 'h' ? 'The SPF policy needs the SMTP HELO name' :
             'The SPF policy needs the complete envelope sender address');
         }
-        const parts = [...values[key].split(delimiters ? new RegExp('[' + delimiters.replace(/-/g, '\\-') + ']') : '.')];
+        const parts = values[key].split(delimiters ? new RegExp('[' + delimiters.replace(/-/g, '\\-') + ']') : '.');
         if (reverse) parts.reverse();
         const expanded = (digits ? parts.slice(-Number(digits)) : parts).join('.');
         result += letter === key ? expanded : encodeURIComponent(expanded).replace(/[!'()*]/g, char => '%' + char.charCodeAt(0).toString(16));
       }
-      if (spec.slice(end).includes('%')) throw new SpfError('PermError', 'Invalid SPF macro');
       result += spec.slice(end);
+      // A name too long for DNS loses labels from the left (RFC 7208 section 7.3).
+      while (result.length > 253 && result.includes('.')) result = result.slice(result.indexOf('.') + 1);
       const name = dns.normalizeName(result, true);
       if (!name?.includes('.')) throw new SpfError('PermError', 'Invalid SPF lookup name');
       return name;
@@ -352,7 +323,7 @@
       let detail = {};
       try {
         const name = dns.normalizeName(domain, true);
-        const ip = session?.ip || parseIp(ipText);
+        const ip = session?.ip || clientIp(ipText);
         if (!ip || !name) throw new SpfError('PermError', 'Invalid SPF address or domain');
         session ||= { ip, mailbox: address.parseMailboxes(sender || 'postmaster@' + name)[0], helo: null };
         if (!session.mailbox) throw new SpfError('PermError', 'Invalid SMTP MAIL FROM');
@@ -393,7 +364,7 @@
               if (term.type === 'mx') {
                 const exchanges = await this.lookup(target, 'MX', budget);
                 if (exchanges.length > 10) throw new SpfError('PermError', 'Too many SPF MX records');
-                names = exchanges.map(value => dns.normalizeName(value.trim().split(/\s+/)[1])).filter(Boolean);
+                names = exchanges.map(value => dns.normalizeName(value.trim().split(/\s+/)[1], true)).filter(Boolean);
                 detail.hosts = names;
               }
               const prefix = ip.bits === 32 ? term.ipv4Prefix : term.ipv6Prefix;
@@ -435,10 +406,9 @@
 
     // The reverse DNS name of the sending IP, for display only.
     async reverseName(ipText) {
-      const ip = parseIp(ipText);
+      const ip = clientIp(ipText);
       if (!ip) return null;
-      const reverse = ip.macro.split('.').reverse().join('.') + (ip.bits === 32 ? '.in-addr.arpa' : '.ip6.arpa');
-      const names = await this.queryDns(reverse, 'PTR');
+      const names = await this.queryDns(reverseZone(ip), 'PTR');
       return names.map(name => dns.normalizeName(name)).find(Boolean) || null;
     }
 
@@ -474,7 +444,7 @@
       dto.helo = helo ?? null;
       dto.mailboxSource = mailboxSource ?? null;
       if (mailbox && ipText) {
-        const ip = parseIp(ipText);
+        const ip = clientIp(ipText);
         const budget = { terms: 0, voids: 0, ptr: null, log: dto.operations, context: null };
         dto.trace = await this.evaluateRecursive(ipText, dto.domain, 0, mailbox.address, { ip, mailbox, helo }, budget);
         dto.lookups = budget.terms;
@@ -497,5 +467,5 @@
     }
   }
 
-  return { SpfValidator, SpfDTO };
+  return { SpfValidator };
 }));

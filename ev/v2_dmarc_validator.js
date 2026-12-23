@@ -18,10 +18,7 @@
       this.dkimAlignment = 'unavailable';
       this.error = null;
       this.fetchedDomain = null;
-      this.spfAuthDomain = null;
-      this.spfFromHeaders = false;
       this.passedBy = [];
-      this.expiredAlignedDkim = [];
       this.reported = null;
       this.checks = [];
       // Every _dmarc question asked, in order: { purpose: 'policy' | 'organization', type, name, records, error }.
@@ -70,9 +67,9 @@
           const records = answers.map(rawDns => ({ rawDns, record: dns.txt(rawDns) }))
             .filter(({ record }) => /^[ \t]*v[ \t]*=[ \t]*DMARC1[ \t]*(?:;|$)/.test(record));
           if (records.length !== 1) return null;
-          const { tags, error } = dns.parseTags(records[0].record);
-          if (error) return null;
-          return { ...records[0], tags, fetchedDomain: domain, dnsCommand: 'dig TXT ' + name };
+          // Mistakes such as a doubled ";" are skipped, and the rest of the record applies.
+          const { tags } = dns.parseTags(records[0].record);
+          return { ...records[0], tags, fetchedDomain: domain, dnsCommand: dns.digCommand('TXT', name) };
         })());
       }
       return cache.get(domain);
@@ -163,7 +160,7 @@
         const match = await this.matchKind(dkim.tags.d, dto.domain, dto.tags.adkim, cache);
         const auth = result.valid ? { state: 'pass' }
           : result.status === 'expired' ? { state: 'expired', signatureValid: result.signatureValid ?? null, expires: Number(dkim.tags.x) }
-          : result.headersVerified === true ? { state: 'body-changed' }
+          : result.headersVerified === true && !result.bodyMissing ? { state: 'body-changed' }
           : ['temperror', 'unavailable'].includes(result.status) ? { state: result.status, reason: result.error }
           : { state: 'fail', reason: result.error || null };
         checks.push({ kind: 'DKIM', domain: dkim.tags.d || null, selector: dkim.tags.s || null, match, auth, counts: aligned(match) && auth.state === 'pass' });
@@ -197,7 +194,7 @@
         // Later questions find organizational domains, to compare the signing and envelope domains with From.
         cache.purpose = 'organization';
         if (!record) {
-          dto.dnsCommand = 'dig TXT _dmarc.' + dto.domain;
+          dto.dnsCommand = dns.digCommand('TXT', '_dmarc.' + dto.domain);
           return dto;
         }
         Object.assign(dto, record);
@@ -224,34 +221,28 @@
           return dnsError ? 'temperror' : otherResult;
         };
         const spfChecked = spfResult?.result;
-        dto.spfFromHeaders = spfResult?.source === 'headers';
-        dto.spfAuthDomain = spfChecked === 'pass' ? spfResult.domain : null;
+        const spfFromHeaders = spfResult?.source === 'headers';
         const possibleDkim = dkimResults.filter(check => check.result.valid).map(check => check.dkim.tags.d);
         const dkimStatuses = dkimResults.map(check => check.result.status);
         const allExpired = dkimStatuses.length > 0 && dkimStatuses.every(status => status === 'expired');
-        const dkimWithoutAlignment = ['temperror', 'unavailable'].find(status => dkimStatuses.includes(status)) ||
+        // A signature that couldn't be checked leaves the result open only if its domain could match From.
+        const undecided = [];
+        for (const { dkim, result } of dkimResults) {
+          if (!['temperror', 'unavailable'].includes(result.status)) continue;
+          const match = await this.matchKind(dkim.tags.d, dto.domain, dto.tags.adkim, cache);
+          if (match !== 'none' && match !== 'strict') undecided.push(result.status);
+        }
+        const dkimWithoutAlignment = ['temperror', 'unavailable'].find(status => undecided.includes(status)) ||
           (allExpired ? 'expired' : 'fail');
         [dto.spfAlignment, dto.dkimAlignment] = await Promise.all([
-          alignment(dto.spfAuthDomain ? [dto.spfAuthDomain] : [], dto.tags.aspf,
+          alignment(spfChecked === 'pass' ? [spfResult.domain] : [], dto.tags.aspf,
             spfChecked === 'temperror' ? 'temperror' : !spfChecked || spfChecked === 'unavailable' ? 'unavailable' : 'fail'),
           alignment(possibleDkim, dto.tags.adkim, dkimWithoutAlignment)
         ]);
-        if (dto.dkimAlignment === 'expired') {
-          for (const { dkim, result } of dkimResults) {
-            if (!result.signatureValid) continue;
-            try {
-              if (await this.checkAlignment(dkim.tags.d, dto.domain, dto.tags.adkim, cache)) {
-                dto.expiredAlignedDkim.push({ domain: dkim.tags.d, expires: Number(dkim.tags.x) });
-              }
-            } catch {
-              // Alignment is only explanatory here; the verdict is already settled.
-            }
-          }
-        }
         // Display alignment for header-derived inputs while keeping it out of the verified verdict. The envelope
         // domain alone can rule SPF out, though: when it doesn't match From, SPF can't count whatever the session was.
-        let verifiedSpfAlignment = dto.spfFromHeaders ? 'unavailable' : dto.spfAlignment;
-        if (dto.spfFromHeaders && spfResult.domain) {
+        let verifiedSpfAlignment = spfFromHeaders ? 'unavailable' : dto.spfAlignment;
+        if (spfFromHeaders && spfResult.domain) {
           const match = await this.matchKind(spfResult.domain, dto.domain, dto.tags.aspf, cache);
           if (match === 'none' || match === 'strict') verifiedSpfAlignment = 'fail';
         }
@@ -268,5 +259,5 @@
     }
   }
 
-  return { DmarcValidator, DmarcDTO };
+  return { DmarcValidator };
 }));
