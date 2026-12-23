@@ -1,13 +1,13 @@
 # Paints the original 480x270 landmark PNGs. Block world now uses separate WebP artwork in blocks/.
 # Run from the repo: python3 themes/wallpapers/make-landmarks.py themes/wallpapers  (--sheet: preview)
+# Add scene names after the folder (eiffel pisa ...) to paint only those.
 # The page panels cover the middle, so each landmark stands to one side where it shows on wide screens.
-import os, sys, math
+import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixelart import *
-from PIL import Image, ImageChops
+from PIL import ImageChops
 
-OUT = next((a for a in sys.argv[1:] if not a.startswith("--")), os.path.dirname(os.path.abspath(__file__)))
-os.makedirs(OUT, exist_ok=True)
+OUT = output_folder()
 
 def shade(c, f):
     c = C(c)
@@ -49,12 +49,12 @@ def reflect(cv, y0, y1, water, mixamt=.55, wobble=2):
         x, y = cv.rng.randrange(W), cv.rng.randrange(y0, y1)
         for k in range(cv.rng.randint(2, 6)): cv.blend(x + k, y, "#ffffff", .25)
 
-def arches(cv, x0, x1, y0, y1, step, wall, hole, top_round=True):
+def arches(cv, x0, x1, y0, y1, step, wall, hole):
     R(cv, x0, y0, x1, y1, wall)
     for x in range(x0 + 2, x1 - step // 2 + 1, step):
         w = step - 3
-        R(cv, x, y0 + 3 + (w // 2 if top_round else 0), x + w - 1, y1 - 1, hole)
-        if top_round: E(cv, x, y0 + 3, x + w - 1, y0 + 3 + w, hole)
+        R(cv, x, y0 + 3 + w // 2, x + w - 1, y1 - 1, hole)
+        E(cv, x, y0 + 3, x + w - 1, y0 + 3 + w, hole)
 
 def person(cv, x, g, shirt="#d94040"):
     R(cv, x, g - 7, x + 1, g - 6, "#f0c8a0"); R(cv, x, g - 5, x + 1, g - 3, shirt); cv.put(x, g - 2, "#2a2a3a"); cv.put(x + 1, g - 2, "#2a2a3a"); cv.put(x, g - 1, "#2a2a3a"); cv.put(x + 1, g - 1, "#2a2a3a")
@@ -85,7 +85,7 @@ def eiffel():
         R(cv, cx - hw, y - 3, cx + hw, y, dark); R(cv, cx - hw, y - 3, cx + hw, y - 3, lite)
         for x in range(round(cx - hw) + 1, round(cx + hw), 3): cv.put(x, y - 1, "#ffd25a")
     R(cv, cx, top - 12, cx, top, dark); cv.put(cx, top - 13, "#ff4a4a")
-    tops = flat(cv, 232, "#3a3a5a", "#4a4a6e", 202)
+    flat(cv, 232, "#3a3a5a", "#4a4a6e", 202)
     for x0 in range(0, W, 26):  # Paris rooftops
         if abs(x0 + 12 - cx) < 60: continue
         h = cv.rng.randint(18, 30)
@@ -182,7 +182,7 @@ def fuji():
     R(cv, 0, 198, W, 210, "#6a7aa8")
     reflect(cv, 210, 236, "#8a9ad0", .5, 2)
     # pagoda
-    px, g = 92, 210
+    px = 92
     R(cv, px - 2, 70, px - 1, 92, "#3a2a2a")
     for i in range(5):
         y = 190 - i * 24; w = 28 - i * 3
@@ -209,7 +209,8 @@ def bigben():
     for a in range(12):
         ang = a / 12 * math.tau; cv.put(round(tx + 13 + math.sin(ang) * 9), round(79.5 - math.cos(ang) * 9), "#2a2a2a")
     L(cv, [(tx + 13, 80), (tx + 13, 72)], "#1a1a1a"); L(cv, [(tx + 13, 80), (tx + 18, 80)], "#1a1a1a")
-    R(cv, tx + 1, 52, tx + 25, 64, stone); for_belfry = [R(cv, x, 54, x + 2, 62, "#5a4a3a") for x in range(tx + 4, tx + 23, 5)]
+    R(cv, tx + 1, 52, tx + 25, 64, stone)
+    for x in range(tx + 4, tx + 23, 5): R(cv, x, 54, x + 2, 62, "#5a4a3a")
     P(cv, [(tx - 2, 52), (tx + 13, 12), (tx + 28, 52)], roof); P(cv, [(tx + 13, 12), (tx + 28, 52), (tx + 19, 52)], "#2e3846")
     for y in range(20, 52, 6): cv.put(tx + 13, y, "#d8b04a")
     R(cv, tx + 13, 4, tx + 13, 12, "#d8b04a")
@@ -264,7 +265,7 @@ def giza():
             for x in range(cx - hw, cx + hw):
                 if abs(x - cx) < (y - (base - hw * .95)) / .95: cv.blend(x, y, "#000000", .08)
     pyr(270, 214, 60, "#d8b068", "#a88040"); pyr(390, 214, 84); pyr(470, 214, 40, "#d0a860", "#a07838")
-    tops = flat(cv, 212, "#ecc488", "#f8d8a0", 208, "#dcb070")
+    flat(cv, 212, "#ecc488", "#f8d8a0", 208, "#dcb070")
     # Sphinx
     sx, g = 150, 224
     R(cv, sx - 40, g - 14, sx + 10, g, "#c8a060"); R(cv, sx - 40, g - 14, sx + 10, g - 13, "#e0b878")
@@ -320,7 +321,7 @@ def colosseum():
     stone, stone2, hole = "#d8a878", "#b88858", "#6a4a3a"
     x0, x1, base = 230, 470, 226
     tiers = [(base - 34, base), (base - 68, base - 34), (base - 102, base - 68)]
-    for i, (y0, y1) in enumerate(tiers):
+    for y0, y1 in tiers:
         arches(cv, x0, x1, y0, y1, 16, stone, hole)
         R(cv, x0, y0, x1, y0 + 2, stone2)
     # top attic wall, broken towards the left
@@ -376,8 +377,7 @@ def greatwall():
     near = cv.ridge(190, [(90, 22), (20, 5)], 214, "#c8783a", edge="#e09a4a", shade=("#a8602a", 30))
     wall, wall2 = "#a8a090", "#8a8272"
     def run(tops, off, thick, step):
-        pts = []
-        for x in range(0, W):
+        for x in range(W):
             y = tops[x] + off
             R(cv, x, y - thick, x, y, wall)
             cv.put(x, y - thick, wall2)
@@ -506,7 +506,7 @@ def stonehenge():
     cv = Canvas(216)
     cv.sky([(0, "#5a6ab0"), (.55, "#e8a8a0"), (1, "#ffd8a0")], 0, 200)
     cv.disc(240, 176, 18, "#fff0b8", glow="#ffe0a0", glow_r=60)
-    tops = flat(cv, 196, "#6a9a4a", "#82b25c", 217, "#5a8a3c")
+    flat(cv, 196, "#6a9a4a", "#82b25c", 217, "#5a8a3c")
     s1, s2 = "#9a9a94", "#7a7a74"
     for k, (x, h) in enumerate([(300, 40), (330, 44), (360, 42), (392, 38), (420, 40), (452, 36)]):
         g = 206
@@ -625,8 +625,4 @@ SHIFT = dict(eiffel=-53, towerbridge=215, kremlin=-20, fuji=60, bigben=-45, libe
 only = [a for a in sys.argv[1:] if a in scenes]
 for name, fn in scenes.items():
     if not only or name in only: ImageChops.offset(fn().img, SHIFT.get(name, 0), 0).save(f"{OUT}/{name}.png")
-if "--sheet" in sys.argv:
-    sheet = Image.new("RGB", (W * 5, H * 4))
-    for i, name in enumerate(scenes):
-        sheet.paste(Image.open(f"{OUT}/{name}.png"), ((i % 5) * W, (i // 5) * H))
-    sheet.save(f"{OUT}/sheet.png")
+save_sheet(OUT, scenes)

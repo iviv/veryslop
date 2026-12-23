@@ -12,6 +12,19 @@ def mix(a, b, t):
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
 def C(c): return hexc(c) if isinstance(c, str) else c
 
+# The folder named on the command line (made if missing), or this one.
+def output_folder():
+    out = next((a for a in sys.argv[1:] if not a.startswith("--")), os.path.dirname(os.path.abspath(__file__)))
+    os.makedirs(out, exist_ok=True)
+    return out
+# With --sheet, also paste the finished pictures into sheet.png, five to a row.
+def save_sheet(out, names):
+    if "--sheet" not in sys.argv: return
+    sheet = Image.new("RGB", (W * 5, H * math.ceil(len(names) / 5)))
+    for i, name in enumerate(names):
+        sheet.paste(Image.open(f"{out}/{name}.png"), ((i % 5) * W, (i // 5) * H))
+    sheet.save(f"{out}/sheet.png")
+
 class Canvas:
     def __init__(self, seed):
         self.img = Image.new("RGB", (W, H)); self.p = self.img.load(); self.rng = random.Random(seed)
@@ -62,11 +75,9 @@ class Canvas:
                 v += (pts[i] * (1 - t) + pts[i + 1] * t) * amp
             return v
         return f
-    def ridge(self, base, octaves, seed, fill, edge=None, shade=None, step=1, snow=None, snow_c="#f4f8ff"):
-        f = self.noise(octaves, seed); tops = []
-        for x in range(W):
-            xx = x - x % step
-            tops.append(int(round(base + f(xx))))
+    def ridge(self, base, octaves, seed, fill, edge=None, shade=None, snow=None, snow_c="#f4f8ff"):
+        f = self.noise(octaves, seed)
+        tops = [int(round(base + f(x))) for x in range(W)]
         for x in range(W):
             t = tops[x]
             for y in range(max(0, t), H):
@@ -129,7 +140,7 @@ class Canvas:
     def house(self, x, g, w=14, h=9, wall="#c99a5b", roof="#8a4a2b", lit=False):
         self.rect(x, g - h, w, h, wall)
         for i in range(w // 2 + 2):
-            self.rect(x - 1 + i, g - h - i // 1 - 1 if False else g - h - 1 - i // 2, w + 2 - 2 * i, 1, roof) if w + 2 - 2 * i > 0 else None
+            self.rect(x - 1 + i, g - h - 1 - i // 2, w + 2 - 2 * i, 1, roof)
         self.rect(x + w // 2 - 1, g - 4, 3, 4, "#5a3a20")
         self.rect(x + 2, g - h + 2, 3, 3, "#ffd25a" if lit else "#6fa8d8")
     def cloud(self, x, y, s, c="#ffffff", c2="#dfeefa"):
