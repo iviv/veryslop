@@ -35,19 +35,33 @@ function formatUnixTime(seconds) {
     return new Date(parseInt(seconds, 10) * 1000).toLocaleString();
 }
 
+// Tables looked up by a word from the message or from DNS have no prototype, so "constructor" isn't found in them.
+const verdictNames = { __proto__: null, pending: 'Checking…', none: 'None', unavailable: 'Not verified', offline: 'Offline',
+    temperror: 'Temporary error', permerror: 'Policy error' };
 function verdictLabel(result) {
-    return { pending: 'Checking…', none: 'None', unavailable: 'Not verified', offline: 'Offline',
-        temperror: 'Temporary error', permerror: 'Policy error' }[result] || (result ? result[0].toUpperCase() + result.slice(1).toLowerCase() : 'Unknown');
+    return verdictNames[result] || (result ? result[0].toUpperCase() + result.slice(1).toLowerCase() : 'Unknown');
+}
+
+// --- Saved settings: each works without storage too, it just isn't kept ---
+function readSetting(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function saveSetting(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+        // The setting still applies until the page is closed.
+    }
 }
 
 // --- Network: every request the page makes goes through fetch, so this one place logs them and offline mode blocks them ---
 const offlineMessage = 'offline mode is on';
-const network = { offline: false, requests: [] };
-try {
-    network.offline = localStorage.getItem('emailParserOffline') === '1';
-} catch {
-    // Without storage the setting lasts until the page is closed.
-}
+const network = { offline: readSetting('emailParserOffline') === '1', requests: [] };
 const nativeFetch = window.fetch.bind(window);
 window.fetch = (input, init) => {
     if (network.offline) return Promise.reject(new Error(offlineMessage));
@@ -161,11 +175,7 @@ function updateNetworkControls() {
 
 function setOffline(offline) {
     network.offline = offline;
-    try {
-        localStorage.setItem('emailParserOffline', offline ? '1' : '0');
-    } catch {
-        // Only persistence is optional.
-    }
+    saveSetting('emailParserOffline', offline ? '1' : '0');
     updateNetworkControls();
     recheck();
 }
@@ -195,15 +205,24 @@ function offlineVerdict(text) {
     return `${text} Offline mode is on. <button type="button" class="link-toggle go-online-btn">Turn it off and recheck</button>`;
 }
 
-// Run the current email again, keeping the reader's place on the page.
+// Run the current email again, keeping the reader's place on the page. lastInput is the message on show, so there's
+// nothing to run again while a new file is being read or pasted text is waiting to be analyzed.
 let lastInput = null;
 function recheck() {
     if (!lastInput) return;
     const top = scrollY;
+    const section = document.activeElement?.closest('#results .section');
     const { input, source } = lastInput;
     IpAddress.clearCache();
     processRawEmail(input, startRun(), source);
     scrollTo({ top, behavior: 'instant' });
+    // The button that asked for it was drawn again, so the keyboard focus goes to its section.
+    if (section) focusSection(section);
+}
+
+function focusSection(section) {
+    section.setAttribute('tabindex', '-1');
+    section.focus({ preventScroll: true });
 }
 
 // Define all themes
@@ -331,7 +350,7 @@ loadedBar.querySelector('.loaded-choose').addEventListener('click', event => {
     fileInput.click();
 });
 
-// Files can be dropped anywhere on the page, not only on the drop zone.
+// Files can be dropped anywhere on the page. Dragged text is left alone, so it can be dropped into the paste box.
 document.addEventListener('dragover', event => {
     if (![...(event.dataTransfer?.types || [])].includes('Files')) return;
     event.preventDefault();
@@ -341,7 +360,7 @@ document.addEventListener('dragleave', event => {
     if (!event.relatedTarget) dropZone.classList.remove('hover');
 });
 document.addEventListener('drop', event => {
-    if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
+    if (!event.dataTransfer?.files.length) return;
     event.preventDefault();
     dropZone.classList.remove('hover');
     processFile(event.dataTransfer.files[0]);
@@ -441,24 +460,6 @@ const signatureBadges = {
 
 let currentEmail = null;
 
-dropZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropZone.classList.add('hover');
-});
-
-dropZone.addEventListener('dragleave', () => {
-    dropZone.classList.remove('hover');
-});
-
-dropZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropZone.classList.remove('hover');
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-        processFile(files[0]);
-    }
-});
-
 dropZone.addEventListener('click', (event) => {
     if (!event.target.closest('.paste-container, .loaded-actions')) fileInput.click();
 });
@@ -490,25 +491,14 @@ headersSignedToggle.addEventListener('click', () => {
     displayHeaders();
 });
 
-// Load saved theme
-let savedTheme;
-try {
-    savedTheme = localStorage.getItem('emailParserTheme');
-} catch {
-    // The theme switcher still works when the browser blocks local storage.
-}
+const savedTheme = readSetting('emailParserTheme');
 applyTheme(allThemes.some(theme => theme.id === savedTheme) ? savedTheme : 'theme-auto');
 buildNetworkPanel();
 themeSelector.addEventListener('click', (event) => {
     const button = event.target.closest('.theme-btn');
     if (!button) return;
-    const theme = button.dataset.theme;
-    applyTheme(theme);
-    try {
-        localStorage.setItem('emailParserTheme', theme);
-    } catch {
-        // Only persistence is optional.
-    }
+    applyTheme(button.dataset.theme);
+    saveSetting('emailParserTheme', button.dataset.theme);
 });
 
 function applyTheme(theme) {
@@ -544,8 +534,8 @@ document.addEventListener('click', (event) => {
 
 // Every value field copies itself on click (or Enter/Space when focused) and confirms with a toast.
 const copyableSelector = [
-    '.data-card', '.subject-text', '.facts dd.mono', '.relay-details dd', '.route-host', '.route-ip', '.route-embedded', '.route-from', '.dmarc-domain', '.dmarc-address', '.spf-token', '.spf-ptr-name', '.net-owner-name', '.link-url', '.link-domain', '.dkim-domain',
-    '.dkim-check-value', '.tech-value', '.detail-value', '.spf-trace-record', '.spf-dns-cmd', '.summary-addr', '.summary-host[data-copy]'
+    '.data-card', '.subject-text', '.facts dd.mono', '.relay-details dd', '.route-host', '.route-ip', '.route-embedded', '.route-from', '.dmarc-domain', '.dmarc-address', '.spf-token', '.spf-ptr-name', '.net-owner-name', 'span.link-url', '.link-domain', '.dkim-domain',
+    '.tech-value', '.detail-value', '.spf-trace-record', '.spf-dns-cmd', '.summary-addr', '.summary-host[data-copy]'
 ].join(', ');
 
 function markCopyable(root) {
@@ -588,24 +578,24 @@ async function writeClipboard(text) {
 }
 
 let toastTimer;
-function showToast(ok, message) {
-    copyToast.innerHTML = `${ok ? copiedIcon : copyFailedIcon}<span>${escapeHtml(message)}</span>`;
-    copyToast.classList.toggle('is-error', !ok);
+function openToast(html, isError = false, duration = 1800) {
+    copyToast.innerHTML = html;
+    copyToast.classList.toggle('is-error', isError);
     copyToast.classList.add('visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => copyToast.classList.remove('visible'), 2600);
+    toastTimer = setTimeout(() => copyToast.classList.remove('visible'), duration);
+}
+
+function showToast(ok, message) {
+    openToast(`${ok ? copiedIcon : copyFailedIcon}<span>${escapeHtml(message)}</span>`, !ok, 2600);
 }
 
 function showCopyToast(copied, text) {
     const flat = text.replace(/\s+/g, ' ').trim();
     const preview = flat.length > 48 ? flat.slice(0, 47) + '…' : flat;
-    copyToast.innerHTML = copied
+    openToast(copied
         ? `${copiedIcon}<span>Copied</span>${preview ? ` <code>${escapeHtml(preview)}</code>` : ''}`
-        : `${copyFailedIcon}<span>Couldn't copy to the clipboard</span>`;
-    copyToast.classList.toggle('is-error', !copied);
-    copyToast.classList.add('visible');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => copyToast.classList.remove('visible'), 1800);
+        : `${copyFailedIcon}<span>Couldn't copy to the clipboard</span>`, !copied);
 }
 
 const flashTimers = new WeakMap();
@@ -635,7 +625,6 @@ resultsDiv.addEventListener('keydown', event => {
     copyField(event.target);
 });
 
-
 async function processFile(file) {
     const run = startRun();
     try {
@@ -649,6 +638,7 @@ async function processFile(file) {
 function startRun() {
     clearTimeout(pasteTimeout);
     currentEmail = null;
+    lastInput = null;
     bimiCache.clear();
     EmailDns.clearCache();
     // Each message opens every panel on its result.
@@ -678,6 +668,7 @@ async function processRawEmail(input, run, source = null) {
         const email = typeof input === 'string' ? parser.parse(input) : parser.parseBytes(input);
         currentEmail = email;
         lastInput = { input, source };
+        scheduleNetworkUpdate();
         const dkimParser = new DkimParser();
         email.dkim = email.headerFields
             .filter(field => field.key === 'dkim-signature')
@@ -821,8 +812,7 @@ jumpBar.addEventListener('click', event => {
     section.querySelector('.toggle-section-btn[aria-expanded="false"]')?.click();
     const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     section.scrollIntoView({ behavior: motion, block: 'start' });
-    section.setAttribute('tabindex', '-1');
-    section.focus({ preventScroll: true });
+    focusSection(section);
 });
 
 // --- Summary: the message at a glance, its verdict, and each check now vs at delivery ---
@@ -859,7 +849,16 @@ function reportedAtDelivery(email) {
 function fromDomainOf(email) {
     const from = firstHeader(email, 'From');
     const mailboxes = from ? EmailAddress.parseMailboxes(from) : [];
-    return mailboxes.length === 1 ? mailboxes[0].domain.toLowerCase() : null;
+    return mailboxes.length === 1 ? mailboxes[0].domain : null;
+}
+
+// A DNS record can hold anything where a URL belongs.
+function httpsUrl(value) {
+    try {
+        return new URL(value).protocol === 'https:' ? value : null;
+    } catch {
+        return null;
+    }
 }
 
 // BIMI: the From domain's record, or its organization's. One lookup per run, shared by the Summary and Sender Domain.
@@ -873,7 +872,7 @@ function bimiLookup(domain) {
                 const record = (own || []).find(value => /^v=BIMI1/i.test(value)) || (parent || []).find(value => /^v=BIMI1/i.test(value)) || null;
                 if (!record) return { record: null };
                 const { tags } = EmailDns.parseTags(record);
-                return { record, tags, logo: tags.l && /^https:\/\//i.test(tags.l) ? tags.l : null, authority: tags.a && /^https:\/\//i.test(tags.a) ? tags.a : null };
+                return { record, logo: httpsUrl(tags.l), authority: httpsUrl(tags.a) };
             }));
     }
     return bimiCache.get(domain);
@@ -1039,10 +1038,9 @@ function glanceIcon(state, size = 20) {
 
 const phishingCategories = /^CAT:(PHSH|HPHSH|SPOOF|DIMP|GIMP|UIMP|INTOS)$/;
 
-// What decides the overall status: each reason is fail (not authentic, forged, dangerous), spam (the receiving
-// provider's filter flagged it) or warn (worth a look). The worst level present sets the status.
-// Every signal the overall status looks at, each with its finding: ok, info (nothing to judge), pending, or a
-// sign that sets the status (fail, spam, warn). The status uses the signs; the walkthrough lists everything.
+// Every signal the overall status looks at, each with its finding: ok, info (nothing to judge), pending, or a sign:
+// fail (not authentic, forged, dangerous), spam (the receiving provider's filter flagged it) or warn (worth a look).
+// The worst sign sets the status; the walkthrough lists everything.
 function glanceChecks(email) {
     const checks = [];
     const add = (level, text, section, extra = {}) => checks.push({ level, text, section, ...extra });
@@ -1166,30 +1164,28 @@ function renderGlance(glance) {
     slot.hidden = false;
 }
 
+// Where a sign comes from; one from the Summary itself needs no link.
+function sectionLink(section) {
+    return jumpLabels[section] && section !== 'section-summary' ? `<a class="glance-link" href="#${section}">${jumpLabels[section]}</a>` : '';
+}
+
 // The reasons not already shown on a From, Sent, Links or Attachments row.
 function glanceReasonList(glance, rows) {
     const listed = glance.reasons.filter(reason => !rows.has(reason.row));
     if (!['fail', 'spam', 'warn'].includes(glance.state) || !listed.length) return '';
     const icon = reason => statusIcon(reason.level === 'fail' || (reason.level === 'spam' && glance.tone === 'fail') ? 'fail' : 'alert', 15);
-    const names = { 'section-summary': '', 'section-dmarc': 'DMARC', 'section-dkim': 'DKIM', 'section-headers': 'Headers',
-        'section-content': 'Content', 'section-domain': 'Domain' };
     return `<ul class="glance-reasons" aria-label="Why: ${escapeHtml(glance.label)}">${listed.map(reason => `
-        <li>${icon(reason)}<span>${escapeHtml(reason.text)}</span>${names[reason.section]
-            ? `<a class="glance-link" href="#${reason.section}">${names[reason.section]}</a>` : ''}</li>`).join('')}</ul>`;
+        <li>${icon(reason)}<span>${escapeHtml(reason.text)}</span>${sectionLink(reason.section)}</li>`).join('')}</ul>`;
 }
 
 // --- The overall status, step by step: every signal, the rule that picks the status, and the delivery record used ---
-const sectionNames = { 'section-summary': 'Summary', 'section-dmarc': 'DMARC', 'section-dkim': 'DKIM', 'section-spf': 'SPF', 'section-headers': 'Headers',
-    'section-content': 'Content', 'section-domain': 'Domain', 'section-relay': 'Hops', 'section-arc': 'ARC' };
-
 function checkIcon(level) {
     return statusIcon({ ok: 'pass', fail: 'fail', spam: 'fail', warn: 'alert' }[level] || 'unknown', 15);
 }
 
 function signalList(checks) {
     return `<ul class="explain-signals">${checks.map(check => `
-        <li class="is-${check.level}">${checkIcon(check.level)}<span>${escapeHtml(check.text)}${check.level === 'pending' ? '…' : ''}</span>${sectionNames[check.section] && check.section !== 'section-summary'
-            ? `<a class="glance-link" href="#${check.section}">${sectionNames[check.section]}</a>` : ''}</li>`).join('')}</ul>`;
+        <li class="is-${check.level}">${checkIcon(check.level)}<span>${escapeHtml(check.text)}${check.level === 'pending' ? '…' : ''}</span>${sectionLink(check.section)}</li>`).join('')}</ul>`;
 }
 
 function deliveryExplain(email) {
@@ -1368,8 +1364,7 @@ function factFlags(flags) {
     if (!flags.length) return '';
     let previous = null;
     return `<dd class="summary-fact-flags">${flags.map(flag => {
-        const link = flag.section && flag.section !== previous && flag.section !== 'section-summary' && sectionNames[flag.section]
-            ? `<a class="glance-link" href="#${flag.section}">${sectionNames[flag.section]}</a>` : '';
+        const link = flag.section !== previous ? sectionLink(flag.section) : '';
         previous = flag.section;
         const label = flag.short || flag.text;
         return `<span class="summary-flag is-${flag.level}">${flagIcons[flag.level] ? statusIcon(flagIcons[flag.level], 15) : ''}<span${flag.text && flag.text !== label
@@ -1435,7 +1430,7 @@ function displaySummary() {
     const replyTo = firstHeader(email, 'Reply-To');
     const date = firstHeader(email, 'Date');
     const fromMailboxes = from ? EmailAddress.parseMailboxes(from) : [];
-    const fromDomain = fromMailboxes.length === 1 ? fromMailboxes[0].domain : null;
+    const fromDomain = fromDomainOf(email);
     const replyMailbox = replyTo ? EmailAddress.parseMailboxes(replyTo)[0] : null;
     const showReplyTo = replyMailbox && replyMailbox.address.toLowerCase() !== (fromMailboxes[0]?.address || '').toLowerCase();
     const replyElsewhere = showReplyTo && fromDomain && replyMailbox.domain.toLowerCase() !== fromDomain.toLowerCase();
@@ -1539,8 +1534,6 @@ async function buildReport() {
         const value = firstHeader(email, name);
         return value ? decodeMimeWords(value).replace(/\s+/g, ' ').trim() : null;
     };
-    const fromMailboxes = header('From') ? EmailAddress.parseMailboxes(firstHeader(email, 'From')) : [];
-    const fromDomain = fromMailboxes.length === 1 ? fromMailboxes[0].domain : null;
     const sentAt = header('Date') ? parseMailDate(header('Date')) : NaN;
     const lines = ['Email authentication report', ''];
     lines.push(`Subject:  ${header('Subject') || '(No subject)'}`, `From:     ${header('From') || 'Unknown'}`);
@@ -1552,7 +1545,7 @@ async function buildReport() {
     if (email.headersOnly) lines.push('', 'Only headers were provided; checks that need the body were skipped.');
     const glance = summaryState.glance || glanceStatus();
     lines.push('', `Overall: ${glance.label}`, ...glance.reasons.map(reason => `  - ${reason.text}`));
-    lines.push(`Verdict: ${plainText(summaryVerdict(fromDomain, reported)[1])}`, '');
+    lines.push(`Verdict: ${plainText(summaryVerdict(fromDomainOf(email), reported)[1])}`, '');
     for (const [id, label] of [['dkim', 'DKIM'], ['spf', 'SPF'], ['dmarc', 'DMARC']]) {
         const now = summaryState.checks[id];
         const then = reported.byMethod[id];
@@ -1613,7 +1606,7 @@ const freeHosting = ['storage.googleapis.com', 'firebasestorage.googleapis.com',
     'wixsite.com', 'square.site', 'godaddysites.com', 'webflow.io', 'framer.app', 'sites.google.com', 'forms.gle'];
 
 function isFreeHosting(host) {
-    return freeHosting.some(domain => host === domain || host.endsWith('.' + domain)) || /(^|\.)s3([.-][a-z0-9-]+)*\.amazonaws\.com$/.test(host);
+    return freeHosting.some(domain => host === domain || host.endsWith('.' + domain)) || (host.endsWith('.amazonaws.com') && /(^|\.)s3[.-]/.test(host));
 }
 
 const riskyExtensions = {
@@ -1623,8 +1616,8 @@ const riskyExtensions = {
     container: ['iso', 'img', 'vhd', 'vhdx', 'zip', 'rar', '7z', 'gz', 'tar', 'cab']
 };
 
-function htmlToText(html) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+// Changes doc, so collectLinks reads it first.
+function htmlToText(doc) {
     doc.querySelectorAll('script, style, head, noscript, template, title').forEach(node => node.remove());
     doc.querySelectorAll('br').forEach(node => node.replaceWith('\n'));
     doc.querySelectorAll('p, div, tr, li, h1, h2, h3, h4, h5, h6, table, section, article, header, footer, blockquote')
@@ -1645,11 +1638,10 @@ function looksLikeDomain(text) {
     return match ? match[1].toLowerCase() : null;
 }
 
-function collectLinks(htmlPart, textPart) {
+function collectLinks(doc, textPart) {
     const links = [];
     const images = [];
-    if (htmlPart) {
-        const doc = new DOMParser().parseFromString(htmlPart.text, 'text/html');
+    if (doc) {
         for (const anchor of doc.querySelectorAll('a[href], area[href]')) {
             links.push({ href: anchor.getAttribute('href').trim(), text: cleanText(anchor.textContent || anchor.getAttribute('alt') || '') });
         }
@@ -1658,9 +1650,16 @@ function collectLinks(htmlPart, textPart) {
             images.push({ src: image.getAttribute('src').trim(), pixel: (width === '1' || width === '0') && (height === '1' || height === '0') });
         }
     } else if (textPart) {
-        for (const [href] of textPart.text.matchAll(/https?:\/\/[^\s<>()"']+/gi)) links.push({ href: href.replace(/[.,;:!?]+$/, ''), text: '' });
+        for (const [href] of textPart.text.matchAll(/https?:\/\/[^\s<>()"']+/gi)) links.push({ href: withoutEndPunctuation(href), text: '' });
     }
     return { links, images };
+}
+
+// The sentence's own punctuation after a link. A loop, because /[.,;:!?]+$/ can take quadratic time on a long run of dots.
+function withoutEndPunctuation(href) {
+    let end = href.length;
+    while ('.,;:!?'.includes(href[end - 1])) end--;
+    return href.slice(0, end);
 }
 
 function linkGroups(links, fromDomain) {
@@ -1764,12 +1763,10 @@ function displayContent(email) {
     const textPart = leaves.find(part => !part.attachment && part.contentType === 'text/plain' && cleanText(part.text).length > 40);
     const htmlPart = leaves.find(part => !part.attachment && part.contentType === 'text/html');
     const attachments = leaves.filter(part => part.attachment);
-    const text = textPart ? cleanText(textPart.text) : htmlPart ? htmlToText(htmlPart.text) : '';
-    const from = firstHeader(email, 'From');
-    const fromMailboxes = from ? EmailAddress.parseMailboxes(from) : [];
-    const fromDomain = fromMailboxes.length === 1 ? fromMailboxes[0].domain : null;
-    const { links, images } = collectLinks(htmlPart, textPart);
-    const { groups, other } = linkGroups(links, fromDomain);
+    const htmlDoc = htmlPart ? new DOMParser().parseFromString(htmlPart.text, 'text/html') : null;
+    const { links, images } = collectLinks(htmlDoc, textPart);
+    const text = textPart ? cleanText(textPart.text) : htmlDoc ? htmlToText(htmlDoc) : '';
+    const { groups, other } = linkGroups(links, fromDomainOf(email));
     const remote = images.filter(image => /^https?:/i.test(image.src));
     const pixels = remote.filter(image => image.pixel).length;
     const mismatches = groups.flatMap(group => group.mismatches);
@@ -1950,9 +1947,8 @@ function domainWalkthrough(ctx) {
         <p>${ctx.stsRecord ? `MTA-STS is announced. The policy itself is a file at ${code('https://mta-sts.' + domain + '/.well-known/mta-sts.txt')}; this page can't read it (that site doesn't allow pages opened from a file), so open it to see the rules.`
             : 'No MTA-STS policy.'} ${ctx.tlsRecord ? `TLS reports go to ${code(EmailDns.parseTags(ctx.tlsRecord).tags.rua || 'an unspecified address')}.` : 'No TLS reporting address.'}</p>`));
 
-    const commands = [...questions.map(entry => EmailDns.digCommand(entry.type, entry.name, true)), `curl -s ${registration.url || 'https://rdap.org/domain/' + registered}`];
-    return explainWrap('How this page checked the sender\'s domain, step by step.', steps, [], domainStandards())
-        .replace('<h4>Standards</h4>', `<h4>Repeat it yourself</h4><pre class="tech-value code explain-commands">${escapeHtml([...new Set(commands)].join('\n'))}</pre><h4>Standards</h4>`);
+    const commands = [...digCommands(questions), `curl -s ${registration.url || 'https://rdap.org/domain/' + registered}`];
+    return explainWrap('How this page checked the sender\'s domain, step by step.', steps, commands, domainStandards());
 }
 
 function domainStandards() {
@@ -1968,13 +1964,11 @@ function ageText(date) {
 }
 
 async function displayDomain(email, run) {
-    const from = firstHeader(email, 'From');
-    const mailboxes = from ? EmailAddress.parseMailboxes(from) : [];
-    if (mailboxes.length !== 1) {
+    const domain = fromDomainOf(email);
+    if (!domain) {
         domainOutput.innerHTML = '<p class="note">The From header doesn\'t name a single sender domain.</p>';
         return;
     }
-    const domain = mailboxes[0].domain.toLowerCase();
     const org = registrableDomain(domain) || domain;
     const registered = registrableDomain(domain, { icannOnly: true }) || org;
     if (!PublicSuffix.knownTld(domain)) {
@@ -2237,7 +2231,7 @@ function arcWalkthrough(result) {
         sealers to trust. A large provider's seal usually counts; an unknown forwarder's says little.</p>`));
 
     const questions = sets.flatMap(set => [set.seal.question, set.ams.dkim?.dnsQuestion]).filter(question => question?.name);
-    return explainWrap(intro, steps, questions, standards);
+    return explainWrap(intro, steps, digCommands(questions), standards);
 }
 
 function displayArc(result) {
@@ -2287,31 +2281,19 @@ function headerCoverage(dkim, result) {
 }
 
 // --- Headers: in message order with hop markers, or grouped by purpose ---
-const headersUi = { email: null, view: storedHeadersView(), openRows: new Set(), groups: {} };
+const headersUi = { email: null, view: readSetting('emailParserHeadersView') === 'purpose' ? 'purpose' : 'order', openRows: new Set(), groups: {} };
 const chevronIcon = `<svg class="hdr-chevron" width="14" height="14" ${iconAttrs}><path d="m9 6 6 6-6 6"/></svg>`;
 const headerSections = {
-    'dkim-signature': ['section-dkim', 'DKIM'], 'arc-seal': ['section-arc', 'ARC'], 'arc-message-signature': ['section-arc', 'ARC'],
-    'arc-authentication-results': ['section-arc', 'ARC'], 'authentication-results': ['section-summary', 'Summary'], 'received-spf': ['section-spf', 'SPF'],
-    'return-path': ['section-spf', 'SPF'], 'received': ['section-relay', 'Hops'], 'x-received': ['section-relay', 'Hops'], 'from': ['section-dmarc', 'DMARC'],
-    'content-type': ['section-content', 'Content']
+    __proto__: null, 'dkim-signature': 'section-dkim', 'arc-seal': 'section-arc', 'arc-message-signature': 'section-arc',
+    'arc-authentication-results': 'section-arc', 'authentication-results': 'section-summary', 'received-spf': 'section-spf',
+    'return-path': 'section-spf', 'received': 'section-relay', 'x-received': 'section-relay', 'from': 'section-dmarc',
+    'content-type': 'section-content'
 };
-
-function storedHeadersView() {
-    try {
-        return localStorage.getItem('emailParserHeadersView') === 'purpose' ? 'purpose' : 'order';
-    } catch {
-        return 'order';
-    }
-}
 
 for (const button of document.querySelectorAll('.headers-views .relay-tab')) {
     button.addEventListener('click', () => {
         headersUi.view = button.dataset.view;
-        try {
-            localStorage.setItem('emailParserHeadersView', headersUi.view);
-        } catch {
-            // Only persistence is optional.
-        }
+        saveSetting('emailParserHeadersView', headersUi.view);
         displayHeaders();
     });
 }
@@ -2362,10 +2344,10 @@ function headerRow(field, { coverage, issues, query, hop, unused }) {
                 ${chevronIcon}${badge ? `<span class="signature-badge ${coverage}" role="img" aria-label="${badge.label}" title="${badge.label}">${badge.icon}</span>` : ''}
                 <span class="hdr-name-text">${highlight(field.name, query)}</span>${hop ? `<span class="hdr-hop">Hop ${hop}</span>` : ''}
             </button>
-            <span class="hdr-value" data-copy="${escapeHtml(field.value)}">${highlight(decoded, query)}</span>
+            <span class="hdr-value">${highlight(decoded, query)}</span>
             <div id="hdr-detail-${field.index}" class="hdr-detail${open ? '' : ' hidden'}">
                 ${issues.map(issue => `<p class="hdr-issue">${escapeHtml(issue.message)}</p>`).join('')}
-                ${note || section ? `<p class="hdr-note">${note ? escapeHtml(note) : ''}${section ? ` <a class="hdr-link" href="#${section[0]}">See ${section[1]}</a>` : ''}</p>` : ''}
+                ${note || section ? `<p class="hdr-note">${note ? escapeHtml(note) : ''}${section ? ` <a class="hdr-link" href="#${section}">See ${jumpLabels[section]}</a>` : ''}</p>` : ''}
                 ${badge ? `<p class="hdr-note">${badge.label}.</p>` : ''}
                 ${unused ? `<p class="hdr-note">Not used as a result at delivery. ${escapeHtml(DeliveryRecords.explain(unused))}</p>` : ''}
                 <pre class="tech-value code hdr-full" data-copy="${escapeHtml(field.name + ': ' + field.value)}">${escapeHtml(field.raw)}</pre>
@@ -2510,31 +2492,7 @@ function relayHints(email) {
 }
 
 function displayRelay(trace, dateHeader, hints = {}) {
-    // Ensure container exists
-    let container = document.getElementById('relay-output');
-    if (!container) {
-        const section = document.createElement('section');
-        section.className = 'section';
-        section.id = 'section-relay';
-        section.innerHTML = `
-            <h2 class="section-heading">
-                <span>Email Hops <span class="header-stats hidden"></span></span>
-                <span class="header-controls">
-                    <button type="button" class="toggle-section-btn" aria-controls="relay-output" aria-expanded="true" title="Collapse section">${sectionDisclosureIcon}</button>
-                </span>
-            </h2>
-            <div id="relay-output"></div>
-        `;
-        // Insert after summary section
-        const summarySection = summaryOutput.closest('.section');
-        if (summarySection) {
-            summarySection.after(section);
-        } else {
-            resultsDiv.insertBefore(section, headersOutput.closest('.section'));
-        }
-        container = document.getElementById('relay-output');
-    }
-
+    const container = document.getElementById('relay-output');
     const stats = container.closest('.section').querySelector('.header-stats');
     stats.classList.add('hidden');
     stats.textContent = '';
@@ -2544,15 +2502,9 @@ function displayRelay(trace, dateHeader, hints = {}) {
         return;
     }
 
-    if (typeof RelayParser === 'undefined') {
-        container.innerHTML = '<div class="error">RelayParser library not loaded.</div>';
-        return;
-    }
-
     let dto;
     try {
-        const parser = new RelayParser();
-        dto = parser.parse(trace.map(header => header.value));
+        dto = new RelayParser().parse(trace.map(header => header.value));
         dto.hops.forEach((hop, position) => { hop.source = trace[position].name; });
     } catch (e) {
         container.innerHTML = `<div class="error">Error parsing relay: ${escapeHtml(e.message)}</div>`;
@@ -2583,20 +2535,28 @@ const smallLockIcon = `<svg width="11" height="11" ${iconAttrs}><rect x="5" y="1
 const arrowRightIcon = `<svg width="14" height="14" ${iconAttrs}><path d="M5 12h14m-5-5 5 5-5 5"/></svg>`;
 
 function storedRelayView() {
-    try {
-        // Route or Path map is remembered; the walkthrough is never where Hops opens.
-        return localStorage.getItem('emailParserRelayView') === 'map' ? 'map' : 'route';
-    } catch {
-        return 'route';
-    }
+    // Route or Path map is remembered; the walkthrough is never where Hops opens.
+    return readSetting('emailParserRelayView') === 'map' ? 'map' : 'route';
 }
 
 function normalizeIp(ip) {
     return ip ? ip.replace(/^IPv6:/i, '').toLowerCase() : null;
 }
 
+// An IPv4 address written as IPv6 (::ffff:192.0.2.1), as the IPv4 address it is.
+function unmappedIp(ip) {
+    const embedded = ip ? IpAddress.embeddedIpv4(ip) : null;
+    return embedded?.kind === 'IPv4-mapped' ? embedded.ipv4 : normalizeIp(ip);
+}
+
+// Whether two headers mean the same address, however each spells it.
+function sameIp(a, b) {
+    const words = ip => ip && IpAddress.words(unmappedIp(ip))?.join('.');
+    return Boolean(words(a)) && words(a) === words(b);
+}
+
 function ipScope(ip) {
-    const value = normalizeIp(ip);
+    const value = unmappedIp(ip);
     if (!value) return null;
     if (value === '::1' || /^127\./.test(value)) return 'loopback';
     if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|f[cd][0-9a-f]{0,2}:|fe[89ab][0-9a-f]?:)/.test(value)) return 'private';
@@ -2606,7 +2566,8 @@ function ipScope(ip) {
 // The registrable domain of a host, from the public suffix list. { icannOnly: true } gives the domain someone
 // registered with a registrar (someone.github.io is under github.io), for registration lookups.
 function registrableDomain(host, options) {
-    return PublicSuffix.registrableDomain(host, options);
+    // No real host name is longer than DNS allows, and the search takes too long on one with thousands of labels.
+    return host?.length > 254 ? null : PublicSuffix.registrableDomain(host, options);
 }
 
 // Domains one provider uses for its own servers are shown under one name.
@@ -2657,7 +2618,7 @@ function buildRoute(hops, dateHeader, hints = {}) {
 
     // Your provider took the message from outside at the hop whose IP it checked SPF against. Start a
     // new group there even when both sides are the same company (Microsoft mail to an Outlook.com box).
-    const entry = hints.clientIp && [...steps].reverse().find(step => step.ip && normalizeIp(step.ip) === normalizeIp(hints.clientIp));
+    const entry = hints.clientIp && [...steps].reverse().find(step => sameIp(step.ip, hints.clientIp));
     // The server that handed the message to your provider: worth naming who runs its IP.
     if (entry && entry.source !== 'Reported') entry.entry = true;
     const groups = [];
@@ -2740,7 +2701,7 @@ function embeddedNote(value) {
 // A placeholder filled in with the IP's network owner once the lookup finishes (public IPs only).
 function ownerSlot(ip) {
     return ip && ipScope(ip) === 'public' && !network.offline
-        ? `<span class="net-owner" data-owner-ip="${escapeHtml(normalizeIp(ip))}">Looking up who runs this IP…</span>` : '';
+        ? `<span class="net-owner" data-owner-ip="${escapeHtml(unmappedIp(ip))}">Looking up who runs this IP…</span>` : '';
 }
 
 function fillNetworkOwners(root) {
@@ -2769,7 +2730,7 @@ function hopChips(step) {
         step.tls ? `<span class="route-chip is-secure" title="${escapeHtml(step.cipher || 'Encrypted in transit')}">${smallLockIcon}${escapeHtml(step.tls)}</span>` : '',
         step.ip ? `<span class="route-chip is-mono route-ip" data-copy="${escapeHtml(normalizeIp(step.ip))}">${scope === 'public' ? '' : `<span class="route-ip-scope">${scope}</span>`}${escapeHtml(normalizeIp(step.ip))}</span>` : '',
         step.ip ? embeddedChip(step.ip) : '',
-        step.ip && normalizeIp(step.ip) === relayState.spfIp
+        sameIp(step.ip, relayState.spfIp)
             ? `<span class="route-spf">${copiedIcon}SPF checked this IP</span>` : '',
         step.entry ? `<span class="route-owner">${ownerSlot(step.ip)}</span>` : ''
     ].join('');
@@ -2961,7 +2922,7 @@ function hopsWalkthrough(route) {
         explainStep(5, 'Who runs the sending network', [docLink('https://www.team-cymru.com/ip-asn-mapping', 'Team Cymru IP to ASN'), rfcLink(9083)], `
             <p>The network that announces an address on the internet (its autonomous system) comes from Team Cymru's DNS zone, and
             the organization it's registered to from the regional registry's ${term('rdap', 'RDAP')} service.</p>
-            ${ownerIp ? `<div class="explain-owner" data-ip="${escapeHtml(normalizeIp(ownerIp))}"><p class="explain-muted">Looking up <code>${escapeHtml(normalizeIp(ownerIp))}</code>…</p></div>`
+            ${ownerIp ? `<div class="explain-owner" data-ip="${escapeHtml(unmappedIp(ownerIp))}"><p class="explain-muted">Looking up <code>${escapeHtml(unmappedIp(ownerIp))}</code>…</p></div>`
                 : '<p>No public sending address to look up.</p>'}`),
         explainStep(6, 'Timing', [], `
             <p>${route.total !== null ? `From the first to the last dated step took ${escapeHtml(formatDuration(route.total, false))}.` : 'Too few steps have dates to time the route.'}
@@ -3016,11 +2977,7 @@ function renderRelay() {
 
 function selectRelayView(view, focus) {
     relayState.view = view;
-    try {
-        if (view !== 'explain') localStorage.setItem('emailParserRelayView', view);
-    } catch {
-        // The view still switches; only the preference isn't kept.
-    }
+    if (view !== 'explain') saveSetting('emailParserRelayView', view);
     // Scoped to the Hops panel: the Headers view switcher reuses the tab style.
     for (const tab of document.querySelectorAll('#relay-output .relay-tab')) {
         const active = tab.dataset.view === view;
@@ -3042,7 +2999,7 @@ function selectMapStep(index) {
 }
 
 function markRelaySpfIp(ip) {
-    relayState.spfIp = normalizeIp(ip);
+    relayState.spfIp = ip;
     if (relayState.spfIp) renderRelay();
 }
 
@@ -3062,7 +3019,6 @@ resultsDiv.addEventListener('keydown', event => {
         : (current + (event.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length;
     selectRelayView(ids[next], true);
 });
-
 
 function displayDkim(dkimList) {
     if (!dkimList || dkimList.length === 0) {
@@ -3087,14 +3043,10 @@ function displaySpfLoading() {
 }
 
 function renderSpfTrace(node, depth = 0) {
-    if (!node) return '';
-    
-    const statusClass = node.result === 'Pass' ? 'status-pass' : 
-                       (node.result === 'Fail' || node.result === 'SoftFail' ? 'status-fail' : 'status-pending');
-    const isMatch = node.matchMechanism ? true : false;
-    const matchClass = isMatch ? ' match' : '';
-    const hasChildren = node.children && node.children.length > 0;
-    
+    const statusClass = node.result === 'Pass' ? 'status-pass'
+        : node.result === 'Fail' || node.result === 'SoftFail' ? 'status-fail' : 'status-pending';
+    const matchClass = node.matchMechanism ? ' match' : '';
+
     let html = `
         <div class="spf-trace-node${matchClass}" style="--depth: ${depth}">
             <div class="spf-trace-header">
@@ -3105,7 +3057,7 @@ function renderSpfTrace(node, depth = 0) {
                 ${escapeHtml(node.record || 'No Record')}
             </div>
             ${node.reason ? `<div class="spf-trace-reason">${escapeHtml(node.reason)}</div>` : ''}
-            
+
             ${node.dnsCommand ? `
             <div class="spf-trace-dns">
                 <span class="spf-dns-cmd">${escapeHtml(node.dnsCommand)}</span>
@@ -3113,7 +3065,7 @@ function renderSpfTrace(node, depth = 0) {
         </div>
     `;
 
-    if (hasChildren) {
+    if (node.children.length) {
         html += depth === 0 ? '<div id="spf-trace-branches" class="hidden">' : '<div>';
         node.children.forEach(child => {
             html += renderSpfTrace(child.trace, depth + 1);
@@ -3157,11 +3109,16 @@ function spfProvider(domain) {
 function spfTerm(token) {
     const qualifier = /^[-~?+]/.test(token) ? token[0] : '+';
     const body = token.replace(/^[-~?+]/, '');
-    const [type, ...rest] = body.split(/[:=/]/);
+    const [type] = body.split(/[:=/]/);
     return { token, qualifier, type: type.toLowerCase(), target: body.includes(':') ? body.slice(body.indexOf(':') + 1) : body.includes('=') ? body.slice(body.indexOf('=') + 1) : null };
 }
 
-function spfTermLabel(term, domain) {
+// How an evaluated rule and the same rule in the record are matched up; the evaluation writes redirect= in lower case.
+const spfTokenKey = token => token.replace(/^\+/, '').replace(/^redirect=/i, 'redirect=');
+
+function spfTermLabel(term) {
+    // "include" without a domain is a mistake, which the result explains.
+    if (['include', 'redirect'].includes(term.type) && !term.target) return term.type;
     switch (term.type) {
         case 'include': return spfProvider(term.target) || term.target.replace(/\/.*$/, '');
         case 'redirect': return `Policy of ${spfProvider(term.target) || term.target}`;
@@ -3186,8 +3143,8 @@ function spfRules(spfDto) {
     const outcomes = spfDto.trace?.terms || [];
     const matchedAt = outcomes.findIndex(entry => entry.outcome === 'matched');
     const path = spfMatchPath(spfDto);
-    const rows = (spfDto.mechanisms || []).filter(token => !/^exp=/i.test(token)).map((token, position) => {
-        const recorded = outcomes.find(entry => entry.token.replace(/^\+/, '') === token.replace(/^\+/, ''));
+    const rows = (spfDto.mechanisms || []).filter(token => !/^exp=/i.test(token)).map(token => {
+        const recorded = outcomes.find(entry => spfTokenKey(entry.token) === spfTokenKey(token));
         const outcome = recorded?.outcome || 'not-reached';
         return { term: spfTerm(token), outcome, afterMatch: matchedAt >= 0 && !recorded };
     });
@@ -3216,14 +3173,14 @@ function spfRules(spfDto) {
             const via = hit ? [hit.term.token] : path;
             detail = `<span class="spf-rule-hit">${copiedIcon}Matched</span>${via.length ? checkNote(`${hit ? '' : 'via '}<code>${via.map(escapeHtml).join(' → ')}</code>`) : ''}`;
         } else if (outcome === 'no-match') {
-            detail = '<span class="check-note">Checked, no match</span>';
+            detail = `<span class="check-note">${term.type === 'redirect' ? 'Its policy decided the result' : 'Checked, no match'}</span>`;
         } else if (outcome === 'error') {
             detail = `<span class="status-fail">Error</span>${checkNote(escapeHtml(spfDto.trace?.reason || ''))}`;
         } else {
             detail = `<span class="check-note">${row.afterMatch || (ranges && ranges[0].afterMatch) ? 'Not checked, already matched' : 'Not checked'}</span>`;
         }
         const qualifier = term.type !== 'all' && term.qualifier !== '+' ? ` <span class="${allQualifiers[term.qualifier][0]}">${allQualifiers[term.qualifier][1]}</span>` : '';
-        const label = ranges && ranges.length > 1 ? `${ranges.length} IP ranges` : spfTermLabel(term, spfDto.domain);
+        const label = ranges && ranges.length > 1 ? `${ranges.length} IP ranges` : spfTermLabel(term);
         const tokenCell = tokens.length > 1
             ? `<span class="spf-token" title="${escapeHtml(tokens.join(' '))}" data-copy="${escapeHtml(tokens.join(' '))}">${escapeHtml(tokens[0])} … ${escapeHtml(tokens.at(-1))}</span>`
             : `<span class="spf-token">${escapeHtml(tokens[0])}</span>`;
@@ -3260,19 +3217,10 @@ function spfSummary(spfDto) {
 }
 
 function spfFromNote(spfDto) {
-    const from = currentEmail && EmailAddress.parseMailboxes(getHeaderValue(currentEmail.headers, 'From'));
-    const fromDomain = from?.length === 1 ? from[0].domain : null;
-    const envelope = (spfDto.domain || '').toLowerCase();
-    if (!fromDomain || !envelope) return { chip: '', note: '' };
-    if (envelope === fromDomain.toLowerCase()) return { chip: '<span class="status-pass">Matches From</span>', note: '' };
-    if (registrableDomain(envelope) && registrableDomain(envelope) === registrableDomain(fromDomain)) {
-        return { chip: '<span class="status-pass">Same organization as From</span>', note: '' };
-    }
-    return {
-        chip: '<span class="status-neutral">Different from From</span>',
-        note: `<div class="notice">The envelope sender's domain <code>${breakable(envelope)}</code> isn't <code>${breakable(fromDomain)}</code>, `
-            + `so this SPF result doesn't count toward DMARC for the From address.</div>`
-    };
+    const { kind, fromDomain } = fromRelation(spfDto.domain);
+    return { chip: fromRelationChip(spfDto.domain), note: kind !== 'none' ? ''
+        : `<div class="notice">The envelope sender's domain <code>${breakable(spfDto.domain)}</code> isn't <code>${breakable(fromDomain)}</code>, `
+            + `so this SPF result doesn't count toward DMARC for the From address.</div>` };
 }
 
 function countTraceRecords(node) {
@@ -3432,30 +3380,32 @@ const spfResultMeanings = {
 // What one rule means, what it looked at, and why it matched or not.
 function explainRule(token, node, spfDto, depth) {
     const term = spfTerm(token);
-    const recorded = node.terms.find(entry => entry.token === token);
+    const recorded = node.terms.find(entry => spfTokenKey(entry.token) === spfTokenKey(token));
     const outcome = recorded?.outcome || 'not-reached';
     const detail = recorded?.detail || {};
     const ip = `<code>${escapeHtml(normalizeIp(spfDto.senderIp) || '')}</code>`;
     const target = `<code>${breakable(detail.target || term.target || node.domain)}</code>`;
     const nodeDomain = String(node.domain || '').toLowerCase().replace(/\.$/, '');
-    const questions = spfDto.operations.filter(entry => entry.depth === depth && entry.domain === nodeDomain && entry.token === token);
-    const hit = outcome === 'matched';
+    const questions = spfDto.operations.filter(entry => entry.depth === depth && entry.domain === nodeDomain && entry.token !== null && spfTokenKey(entry.token) === spfTokenKey(token));
+    // What the check found, said only for a rule it got to the end of.
+    const found = (hit, miss) => outcome === 'matched' ? ' ' + hit : outcome === 'no-match' ? ' ' + miss : '';
+    const inList = found(`${ip} is one of them.`, `${ip} isn't one of them.`);
     let meaning;
     switch (term.type) {
         case 'ip4': case 'ip6':
-            meaning = `Matches senders in <code>${escapeHtml(term.target)}</code>. ${ip} ${hit ? 'is' : 'isn\'t'} in that range.`;
+            meaning = `Matches senders in <code>${escapeHtml(term.target)}</code>.${found(`${ip} is in that range.`, `${ip} isn't in that range.`)}`;
             break;
         case 'a':
-            meaning = `Matches the IP addresses of ${target}${detail.prefix && !/^(32|128)$/.test(String(detail.prefix)) ? `, widened to /${detail.prefix}` : ''}. ${ip} ${hit ? 'is' : 'isn\'t'} one of them.`;
+            meaning = `Matches the IP addresses of ${target}${detail.prefix && !/^(32|128)$/.test(String(detail.prefix)) ? `, widened to /${detail.prefix}` : ''}.${inList}`;
             break;
         case 'mx':
-            meaning = `Matches the addresses of ${target}'s mail servers (its MX records${detail.hosts ? `: ${detail.hosts.map(host => `<code>${breakable(host)}</code>`).join(', ') || 'none'}` : ''}). ${ip} ${hit ? 'is' : 'isn\'t'} one of them.`;
+            meaning = `Matches the addresses of ${target}'s mail servers (its MX records${detail.hosts ? `: ${detail.hosts.map(host => `<code>${breakable(host)}</code>`).join(', ') || 'none'}` : ''}).${inList}`;
             break;
         case 'include':
             meaning = `Runs the policy of ${target} and matches only if that gives Pass.${detail.result ? ` It gave <b>${escapeHtml(detail.result)}</b>.` : ''}`;
             break;
         case 'exists':
-            meaning = `Matches if ${target} has an address (A) record. ${hit ? 'It has one.' : 'It has none.'}`;
+            meaning = `Matches if ${target} has an address (A) record.${found('It has one.', 'It has none.')}`;
             break;
         case 'ptr':
             meaning = `Matches if the sending IP's reverse DNS name, confirmed by a forward lookup, is in ${target}. Senders shouldn't use it any more: it's slow and unreliable.`;
@@ -3464,7 +3414,8 @@ function explainRule(token, node, spfDto, depth) {
             meaning = 'Matches every sender, so it decides the result for anything no earlier rule matched.';
             break;
         case 'redirect':
-            meaning = `No rule matched, so the result comes from ${target}'s policy instead: <b>${escapeHtml(detail.result || '')}</b>.`;
+            meaning = detail.result ? `No rule matched, so the result comes from ${target}'s policy instead: <b>${escapeHtml(detail.result)}</b>.`
+                : `When no rule matches, the result comes from ${target}'s policy instead.`;
             break;
         default:
             meaning = 'An unknown rule.';
@@ -3472,13 +3423,18 @@ function explainRule(token, node, spfDto, depth) {
     if (term.target && detail.target && term.target.includes('%')) {
         meaning += ` The name ${target} comes from filling in the macros in <code>${escapeHtml(term.target)}</code> (${rfcLink(7208, '7')}).`;
     }
-    const status = outcome === 'matched' ? (term.type === 'redirect' ? pill('status-neutral', 'Used') : pill('status-pass', 'Matched'))
+    if (!term.target && ['include', 'redirect', 'exists', 'ip4', 'ip6'].includes(term.type)) {
+        meaning = `Doesn't say which ${term.type.startsWith('ip') ? 'addresses' : 'domain'} it's about.`;
+    }
+    const status = term.type === 'redirect' && ['matched', 'no-match'].includes(outcome) ? pill('status-neutral', 'Used')
+        : outcome === 'matched' ? pill('status-pass', 'Matched')
         : outcome === 'no-match' ? pill('status-neutral', 'No match')
         : outcome === 'error' ? pill('status-fail', 'Error') : pill('status-neutral', 'Not checked');
     const effect = outcome === 'matched' && term.type !== 'redirect'
         ? `<p class="explain-effect">It matched, and its qualifier <code>${escapeHtml(term.qualifier)}</code> makes the result <b>${spfVerdictNames[term.qualifier]}</b>.</p>`
         : outcome === 'error' ? `<p class="explain-effect">${escapeHtml(node.reason || 'It failed.')}, which stops the check.</p>`
-        : outcome === 'not-reached' ? '<p class="explain-effect explain-muted">Not checked: an earlier rule already decided the result.</p>' : '';
+        : outcome === 'not-reached' ? `<p class="explain-effect explain-muted">Not checked: ${!node.terms.length ? 'the mistake makes the whole record invalid'
+            : node.terms.at(-1).outcome === 'error' ? 'the check had already stopped' : 'an earlier rule already decided the result'}.</p>` : '';
     const child = ['include', 'redirect'].includes(term.type) && detail.target
         ? node.children.find(entry => entry.type === term.type && entry.val === detail.target) : null;
     return `<li class="explain-rule is-${outcome}">
@@ -3503,15 +3459,17 @@ function explainPolicy(node, spfDto, depth = 0) {
         : `Result of this policy: <b>${escapeHtml(node.result)}</b>.`;
     // A nested policy shows its DNS answer, which is the record itself unless the domain has other TXT records too.
     const showRecord = !depth || (policyQuestions[0]?.records?.length || 0) > 1;
+    // A mistake anywhere in the record is found before any rule is tried.
+    const invalid = node.result === 'PermError' && !node.terms.length;
     return `<p class="explain-policy-head">Policy of <code>${breakable(nodeDomain)}</code></p>
         ${depth ? explainQuestions(policyQuestions) : ''}
         ${showRecord ? `<code class="spf-trace-record explain-record">${breakable(node.record)}</code>` : ''}
+        ${invalid ? `<p class="explain-stop">The record has a mistake (${escapeHtml(node.reason)}), so none of its rules were checked.</p>` : ''}
         <ol class="explain-rules">${tokens.map(token => explainRule(token, node, spfDto, depth)).join('')}</ol>
         <p class="explain-decided">${decided}</p>`;
 }
 
 function spfWalkthrough(spfDto) {
-    const email = currentEmail;
     const reporter = spfDto.reportedBy ? `<code>${escapeHtml(spfDto.reportedBy)}</code>` : 'the receiving server';
     const sources = {
         'Return-Path': 'the Return-Path header, which the receiving server writes from the SMTP <code>MAIL FROM</code> command',
@@ -3576,13 +3534,11 @@ function spfWalkthrough(spfDto) {
     steps.push(explainStep(steps.length + 1, 'The result', section ? [rfcLink(7208, section)] : [], `
         <p><span class="${verdictClass(result)}">${escapeHtml(verdictLabel(result || 'unavailable'))}</span> ${meaning}</p>${comparison}`));
 
-    const fromMailboxes = email ? EmailAddress.parseMailboxes(firstHeader(email, 'From') || '') : [];
-    const fromDomain = fromMailboxes.length === 1 ? fromMailboxes[0].domain.toLowerCase() : null;
-    const envelope = (spfDto.domain || '').toLowerCase();
-    const sameOrg = envelope && fromDomain && registrableDomain(envelope) && registrableDomain(envelope) === registrableDomain(fromDomain);
-    const dmarcBody = !fromDomain || !envelope ? '<p>The From domain or the envelope domain is unknown, so the two can\'t be compared.</p>'
-        : envelope === fromDomain || sameOrg
-            ? `<p>The envelope domain ${envelope === fromDomain ? 'is the From domain' : `<code>${breakable(envelope)}</code> belongs to the same organization as the From domain <code>${breakable(fromDomain)}</code>`},
+    const envelope = spfDto.domain;
+    const { kind, fromDomain } = fromRelation(envelope);
+    const dmarcBody = kind === 'unknown' ? '<p>The From domain or the envelope domain is unknown, so the two can\'t be compared.</p>'
+        : kind !== 'none'
+            ? `<p>The envelope domain ${kind === 'exact' ? 'is the From domain' : `<code>${breakable(envelope)}</code> belongs to the same organization as the From domain <code>${breakable(fromDomain)}</code>`},
                 so a Pass here can count toward DMARC (unless the From domain's DMARC policy asks for an exact match with <code>aspf=s</code>).
                 Because the SMTP session is only known from the headers, this page doesn't count it on its own; the DMARC section explains.</p>`
             : `<p>The envelope domain <code>${breakable(envelope)}</code> isn't the From domain <code>${breakable(fromDomain)}</code> or part of
@@ -3590,23 +3546,11 @@ function spfWalkthrough(spfDto) {
                 DKIM signature from that domain could.</p>`;
     steps.push(explainStep(steps.length + 1, 'What it means for the From address', [rfcLink(7489, '3.1'), rfcLink(7489, '3.1.2')], dmarcBody));
 
-    const commands = [...spfDto.operations.map(entry => EmailDns.digCommand(entry.type, entry.name, true)), ...(ip ? [`dig +short -x ${ip}`] : [])];
-    return `
-        <div class="explain">${explainToolbar}
-            <p class="explain-intro">How this page reached the SPF result, step by step, with the DNS questions it asked and
-            the parts of the standard behind each step.</p>
-            <ol class="explain-steps">${steps.join('')}</ol>
-            ${commands.length ? `<h4>Repeat it yourself</h4>
-            <p class="explain-muted">Every DNS question above, plus the sending IP's reverse DNS name. Click to copy.</p>
-            <pre class="tech-value code explain-commands">${escapeHtml([...new Set(commands)].join('\n'))}</pre>` : ''}
-            <h4>Standards</h4>
-            <ul class="explain-standards">
-                <li>${rfcLink(7208)} Sender Policy Framework (SPF)</li>
-                <li>${rfcLink(7489)} DMARC, which decides whether SPF counts for the From address</li>
-                <li>${rfcLink(8601)} Authentication-Results, where receivers record their results</li>
-                <li>${rfcLink(5321)} SMTP, where the envelope sender and HELO come from</li>
-            </ul>
-        </div>`;
+    const commands = [...digCommands(spfDto.operations), ...(ip ? [`dig +short -x ${ip}`] : [])];
+    return explainWrap('How this page reached the SPF result, step by step, with the DNS questions it asked and the parts of the standard behind each step.',
+        steps, commands, [`${rfcLink(7208)} Sender Policy Framework (SPF)`, `${rfcLink(7489)} DMARC, which decides whether SPF counts for the From address`,
+            `${rfcLink(8601)} Authentication-Results, where receivers record their results`, `${rfcLink(5321)} SMTP, where the envelope sender and HELO come from`],
+        '<p class="explain-muted">Every DNS question above, plus the sending IP\'s reverse DNS name. Click to copy.</p>');
 }
 
 // --- Result / How it was decided: two views of one check, in each panel. Every panel opens on Result for each message.
@@ -3617,7 +3561,7 @@ const explainViews = new Map();
 try {
     localStorage.removeItem('emailParserExplainView');
     localStorage.removeItem('emailParserSpfView');
-    if (localStorage.getItem('emailParserRelayView') === 'explain') localStorage.removeItem('emailParserRelayView');
+    if (readSetting('emailParserRelayView') === 'explain') localStorage.removeItem('emailParserRelayView');
 } catch {
     // Nothing to tidy without storage.
 }
@@ -3661,10 +3605,11 @@ function ordinal(n) {
     return n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 }
 
-// How a domain relates to the From domain: the same, the same organization, or another.
-function fromRelationKind(domain) {
-    const from = currentEmail ? EmailAddress.parseMailboxes(firstHeader(currentEmail, 'From') || '') : [];
-    const fromDomain = from.length === 1 ? from[0].domain.toLowerCase() : null;
+// How a domain relates to the From domain: the same, the same organization, or another. Unknown when the message has
+// more than one From header, as for DMARC.
+function fromRelation(domain) {
+    const from = currentEmail ? EmailAddress.parseMailboxes(getHeaderValue(currentEmail.headers, 'From')) : [];
+    const fromDomain = from.length === 1 ? from[0].domain : null;
     const value = String(domain || '').toLowerCase();
     if (!fromDomain || !value) return { kind: 'unknown', fromDomain };
     if (value === fromDomain) return { kind: 'exact', fromDomain };
@@ -3672,14 +3617,23 @@ function fromRelationKind(domain) {
     return { kind: org && org === registrableDomain(fromDomain) ? 'relaxed' : 'none', fromDomain };
 }
 
+function fromRelationChip(domain) {
+    switch (fromRelation(domain).kind) {
+        case 'exact': return pill('status-pass', 'Matches From');
+        case 'relaxed': return pill('status-pass', 'Same organization as From');
+        case 'none': return pill('status-neutral', 'Different from From');
+        default: return '';
+    }
+}
+
 // --- DKIM, step by step (RFC 6376) ---
 const dkimTagMeanings = {
-    v: 'Version, always 1', a: 'Signing algorithm', c: 'How strictly headers/body must match (simple or relaxed)',
+    __proto__: null, v: 'Version, always 1', a: 'Signing algorithm', c: 'How strictly headers/body must match (simple or relaxed)',
     d: 'Signing domain: who vouches for the message', s: 'Selector: which of the domain\'s keys signed it', h: 'Headers the signature covers',
     bh: 'Hash of the body', b: 'The signature itself', t: 'When it was signed', x: 'When it expires', l: 'How many bytes of the body are covered',
     i: 'The user or agent the domain signed for', q: 'How to fetch the key', z: 'Copies of the original headers, for diagnosis'
 };
-const dkimKeyMeanings = { v: 'Version', k: 'Key type', p: 'The public key', t: 'Flags: y means testing, s means no subdomains in i=',
+const dkimKeyMeanings = { __proto__: null, v: 'Version', k: 'Key type', p: 'The public key', t: 'Flags: y means testing, s means no subdomains in i=',
     h: 'Hash algorithms the key may be used with', s: 'Services the key is for', n: 'Notes' };
 
 function shortValue(value, length = 40) {
@@ -3815,7 +3769,7 @@ function dkimWalkthrough(dkim, result) {
         <p>${delivered ? `At delivery <code>${escapeHtml(delivered.server || 'the receiving server')}</code> recorded <b>${escapeHtml(verdictLabel(delivered.result))}</b> for this signature${delivered.result === status ? ' too' : ''}.`
             : 'No server that received the message recorded a result for this signature.'}</p>`));
 
-    const relation = fromRelationKind(tags.d);
+    const relation = fromRelation(tags.d);
     const relationText = relation.kind === 'exact' ? `${domain} is the From domain`
         : relation.kind === 'relaxed' ? `${domain} belongs to the same organization as the From domain <code>${breakable(relation.fromDomain)}</code>`
         : relation.kind === 'none' ? `${domain} isn't the From domain <code>${breakable(relation.fromDomain)}</code> or part of the same organization` : 'The From domain is unknown';
@@ -3823,18 +3777,9 @@ function dkimWalkthrough(dkim, result) {
         <p>${relationText}. ${relation.kind === 'none' ? 'So even a valid signature here says nothing about the address you see in From.'
             : relation.kind === 'unknown' ? '' : `So when it verifies, it counts toward DMARC for that address${relation.kind === 'relaxed' ? ' (unless the policy asks for an exact match with <code>adkim=s</code>)' : ''}.`}</p>`));
 
-    return `<div class="explain">${explainToolbar}
-        <p class="explain-intro">How this page checked the signature from ${domain}, step by step.</p>
-        <ol class="explain-steps">${steps.join('')}</ol>
-        ${dkim.dnsQuestion?.name ? `<h4>Repeat it yourself</h4><pre class="tech-value code explain-commands">${escapeHtml(EmailDns.digCommand('TXT', dkim.dnsQuestion.name, true))}</pre>` : ''}
-        <h4>Standards</h4>
-        <ul class="explain-standards">
-            <li>${rfcLink(6376)} DomainKeys Identified Mail (DKIM) signatures</li>
-            <li>${rfcLink(8301)} Which algorithms and key sizes DKIM accepts</li>
-            <li>${rfcLink(8463)} Ed25519 for DKIM</li>
-            <li>${rfcLink(7489)} DMARC, which decides whether a signature counts for the From address</li>
-        </ul>
-    </div>`;
+    return explainWrap(`How this page checked the signature from ${domain}, step by step.`, steps, digCommands(dkim.dnsQuestion?.name ? [dkim.dnsQuestion] : []),
+        [`${rfcLink(6376)} DomainKeys Identified Mail (DKIM) signatures`, `${rfcLink(8301)} Which algorithms and key sizes DKIM accepts`,
+            `${rfcLink(8463)} Ed25519 for DKIM`, `${rfcLink(7489)} DMARC, which decides whether a signature counts for the From address`]);
 }
 
 // --- DMARC, step by step (RFC 7489) ---
@@ -3883,7 +3828,7 @@ function dmarcWalkthrough(dto) {
         ${dto.record ? `<p>What matters for this message: ${tags[applying] ? `<code>${applying}=${escapeHtml(tags[applying])}</code> asks receivers to
             <b>${escapeHtml((policyActions[String(tags[applying]).toLowerCase()] || tags[applying]).replace(/^./, letter => letter.toLowerCase()))}</b> when DMARC fails` : 'no valid policy is set'};
             domains are matched ${(tags.adkim || 'r').toLowerCase() === 's' ? 'exactly' : 'by organization'} for DKIM and ${(tags.aspf || 'r').toLowerCase() === 's' ? 'exactly' : 'by organization'} for SPF.</p>` : ''}`));
-    if (!dto.record) return explainWrap('How this page decided DMARC, step by step.', steps, policyQuestions, dmarcStandards());
+    if (!dto.record) return explainWrap('How this page decided DMARC, step by step.', steps, digCommands(policyQuestions), dmarcStandards());
 
     const dkimChecks = (dto.checks || []).filter(check => check.kind === 'DKIM');
     steps.push(explainStep(3, 'Check the DKIM signatures', [rfcLink(7489, '3.1.1')], `
@@ -3924,7 +3869,7 @@ function dmarcWalkthrough(dto) {
         <p>${dto.reported ? `At delivery <code>${escapeHtml(dto.reported.authServId || 'the receiving server')}</code> recorded <b>${escapeHtml(verdictLabel(dto.reported.result))}</b>${dto.reported.result === dto.result ? ' too' : ''}.`
             : 'No server that received the message recorded a DMARC result.'}</p>`));
 
-    return explainWrap('How this page decided DMARC, step by step.', steps, dto.operations || [], dmarcStandards());
+    return explainWrap('How this page decided DMARC, step by step.', steps, digCommands(dto.operations || []), dmarcStandards());
 }
 
 function dmarcStandards() {
@@ -3932,12 +3877,13 @@ function dmarcStandards() {
         `${rfcLink(6376)} DKIM`, `${rfcLink(7208)} SPF`];
 }
 
-function explainWrap(intro, steps, questions, standards) {
-    const commands = [...new Set(questions.map(entry => EmailDns.digCommand(entry.type, entry.name, true)))];
+const digCommands = questions => questions.map(entry => EmailDns.digCommand(entry.type, entry.name, true));
+
+function explainWrap(intro, steps, commands, standards, commandsNote = '') {
     return `<div class="explain">${explainToolbar}
         <p class="explain-intro">${intro}</p>
         <ol class="explain-steps">${steps.join('')}</ol>
-        ${commands.length ? `<h4>Repeat it yourself</h4><pre class="tech-value code explain-commands">${escapeHtml(commands.join('\n'))}</pre>` : ''}
+        ${commands.length ? `<h4>Repeat it yourself</h4>${commandsNote}<pre class="tech-value code explain-commands">${escapeHtml([...new Set(commands)].join('\n'))}</pre>` : ''}
         <h4>Standards</h4>
         <ul class="explain-standards">${standards.map(item => `<li>${item}</li>`).join('')}</ul>
     </div>`;
@@ -3998,7 +3944,7 @@ function displaySpf(spfDto) {
                     <dd class="mono spf-mailbox">${escapeHtml(spfDto.mailbox || spfDto.domain || 'Unknown').replace('@', '<wbr>@')}</dd>
                     <dd class="fact-note">Return-Path ${from.chip}</dd></div>
                 <div><dt>Sending server</dt>
-                    <dd class="mono">${ip ? escapeHtml(ip) : 'Unknown'}${ip ? embeddedChip(ip) : ''}</dd>
+                    <dd class="mono"${ip ? ` data-copy="${escapeHtml(ip)}"` : ''}>${ip ? escapeHtml(ip) + embeddedChip(ip) : 'Unknown'}</dd>
                     ${ip ? `<dd class="fact-note spf-ptr" data-ip="${escapeHtml(ip)}">Looking up its name…</dd>` : ''}
                     ${ownerSlot(ip) ? `<dd class="fact-note">${ownerSlot(ip)}</dd>` : ''}
                     ${spfDto.ipSource ? `<dd class="fact-note">Taken from ${ipSources[spfDto.ipSource] || escapeHtml(spfDto.ipSource)}</dd>` : ''}</div>
@@ -4049,12 +3995,12 @@ function displayDmarcLoading() {
 }
 
 // --- DMARC ---
-const policyActions = { none: 'Take no action (monitoring only)', quarantine: 'Treat as suspicious, usually the spam folder', reject: 'Reject it' };
+const policyActions = { __proto__: null, none: 'Take no action (monitoring only)', quarantine: 'Treat as suspicious, usually the spam folder', reject: 'Reject it' };
 const matchLabels = {
     exact: ['status-pass', 'Exact'], relaxed: ['status-pass', 'Relaxed'], strict: ['status-fail', 'Needs exact match'],
     none: ['status-neutral', 'Different domain'], unknown: ['status-neutral', 'Unknown']
 };
-const failureOptions = { 0: 'all checks fail', 1: 'any check fails', d: 'DKIM fails', s: 'SPF fails' };
+const failureOptions = { __proto__: null, 0: 'all checks fail', 1: 'any check fails', d: 'DKIM fails', s: 'SPF fails' };
 
 function pill(cls, label) {
     return `<span class="${cls}">${escapeHtml(label)}</span>`;
@@ -4296,16 +4242,6 @@ function dkimVerdict(dkim, result) {
     return { cls: 'error', text: escapeHtml(result.error || 'The signature does not verify.') };
 }
 
-function fromRelation(domain) {
-    const from = currentEmail && EmailAddress.parseMailboxes(getHeaderValue(currentEmail.headers, 'From'));
-    const fromDomain = from?.length === 1 ? from[0].domain.toLowerCase() : null;
-    const value = (domain || '').toLowerCase();
-    if (!fromDomain || !value) return '';
-    if (value === fromDomain) return '<span class="status-pass">Matches From</span>';
-    if (registrableDomain(value) && registrableDomain(value) === registrableDomain(fromDomain)) return '<span class="status-pass">Same organization as From</span>';
-    return '<span class="status-neutral">Different from From</span>';
-}
-
 function dkimCheckRow(state, label, detail) {
     const icon = state === true ? statusIcon('pass', 18) : state === false ? statusIcon('fail', 18)
         : state === 'warn' ? statusIcon('warn', 18) : statusIcon('unknown', 18);
@@ -4374,7 +4310,7 @@ function displayDkimResult(i, dkim, result) {
         <div class="${verdict.cls}">${verdict.text}</div>
         <dl class="facts dkim-facts">
             <div><dt>Signed by</dt><dd class="mono">${escapeHtml(dkim.tags.d || 'unknown')}</dd>
-                <dd class="fact-note">${fromRelation(dkim.tags.d)}</dd>
+                <dd class="fact-note">${fromRelationChip(dkim.tags.d)}</dd>
                 ${identity ? `<dd class="fact-note">Identity <code>${escapeHtml(identity)}</code></dd>` : ''}</div>
             <div><dt>Signed at</dt><dd>${dkim.tags.t ? escapeHtml(formatUnixTime(dkim.tags.t)) : 'Not stated'}</dd></div>
             <div><dt>Algorithm</dt><dd class="mono">${escapeHtml(dkim.tags.a || 'Not stated')}</dd></div>

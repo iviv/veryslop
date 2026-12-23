@@ -16,7 +16,6 @@ body.theme-light-ayu {
     --heading-color: #2b2b2b;
     --container-bg: #ffffff;
     --border-color: #d8d8d8;
-    --header-bg: #f3f3f3;
     --accent-color: #ff9940;
     --link-color: #399ee6;
     --code-bg: #f0f0f0;
@@ -35,7 +34,6 @@ body.theme-light-ayu {
         --heading-color: #e6e1cf;
         --container-bg: #1f2430;
         --border-color: #3d4455;
-        --header-bg: #1a1f2e;
         --accent-color: #ffad66;
         --link-color: #73d0ff;
         --code-bg: #1a1f2e;
@@ -54,7 +52,6 @@ body.theme-dark-ayu-mirage {
     --heading-color: #e6e1cf;
     --container-bg: #1f2430;
     --border-color: #3d4455;
-    --header-bg: #1a1f2e;
     --accent-color: #ffad66;
     --link-color: #73d0ff;
     --code-bg: #1a1f2e;
@@ -71,7 +68,6 @@ body.theme-light-nord {
     --text-color: #2b2d42;
     --container-bg: #ffffff;
     --border-color: #e0e0e0;
-    --header-bg: #f0f4f8;
     --accent-color: #4361ee;
     --code-bg: #f0f4f8;
     --code-text: #2b2d42;
@@ -87,7 +83,6 @@ body.theme-dark-solarized {
     --text-color: #839496;
     --container-bg: #073642;
     --border-color: #586e75;
-    --header-bg: #002b36;
     --accent-color: #268bd2;
     --code-bg: #002b36;
     --code-text: #839496;
@@ -103,7 +98,6 @@ body.theme-dark-dracula {
     --text-color: #f8f8f2;
     --container-bg: #44475a;
     --border-color: #6272a4;
-    --header-bg: #282a36;
     --accent-color: #bd93f9;
     --code-bg: #282a36;
     --code-text: #f8f8f2;
@@ -119,7 +113,6 @@ body.theme-dark-monokai {
     --text-color: #f8f8f2;
     --container-bg: #3e3d32;
     --border-color: #75715e;
-    --header-bg: #272822;
     --accent-color: #a6e22e;
     --code-bg: #272822;
     --code-text: #f8f8f2;
@@ -135,7 +128,6 @@ body.theme-dark-gruvbox {
     --text-color: #ebdbb2;
     --container-bg: #3c3836;
     --border-color: #504945;
-    --header-bg: #282828;
     --accent-color: #fe8019;
     --code-bg: #282828;
     --code-text: #ebdbb2;
@@ -151,7 +143,6 @@ body.theme-dark-catppuccin {
     --text-color: #cad3f5;
     --container-bg: #363a4f;
     --border-color: #494d64;
-    --header-bg: #24273a;
     --accent-color: #8aadf4;
     --code-bg: #24273a;
     --code-text: #cad3f5;
@@ -167,7 +158,6 @@ body.theme-dark-kiwi {
     --text-color: #e0e0e0;
     --container-bg: #202020;
     --border-color: #333333;
-    --header-bg: #161616;
     --accent-color: #98c379;
     --code-bg: #161616;
     --code-text: #e0e0e0;
@@ -183,7 +173,6 @@ body.theme-dark-onedark {
     --text-color: #abb2bf;
     --container-bg: #21252b;
     --border-color: #3e4451;
-    --header-bg: #282c34;
     --accent-color: #61afef;
     --code-bg: #282c34;
     --code-text: #abb2bf;
@@ -199,7 +188,6 @@ body.theme-light-github {
     --text-color: #24292f;
     --container-bg: #f6f8fa;
     --border-color: #d0d7de;
-    --header-bg: #ffffff;
     --accent-color: #0969da;
     --code-bg: #f6f8fa;
     --code-text: #24292f;
@@ -215,7 +203,6 @@ body.theme-light-github-default {
     --text-color: #1F2328;
     --container-bg: #f6f8fa;
     --border-color: #d0d7de;
-    --header-bg: #ffffff;
     --accent-color: #1f883d;
     --code-bg: #f6f8fa;
     --code-text: #1F2328;
@@ -231,7 +218,6 @@ body.theme-light-atom-one {
     --text-color: #383a42;
     --container-bg: #ffffff;
     --border-color: #e5e5e6;
-    --header-bg: #fafafa;
     --accent-color: #4078f2;
     --code-bg: #fafafa;
     --code-text: #383a42;
@@ -247,7 +233,6 @@ body.theme-light-quiet {
     --text-color: #333333;
     --container-bg: #ffffff;
     --border-color: #e3e3e3;
-    --header-bg: #f5f5f5;
     --accent-color: #7a3e9d;
     --code-bg: #f5f5f5;
     --code-text: #333333;
@@ -263,7 +248,6 @@ body.theme-light-bluloco {
     --text-color: #383a42;
     --container-bg: #ffffff;
     --border-color: #e0e0e0;
-    --header-bg: #f9f9f9;
     --accent-color: #2f86d2;
     --code-bg: #f9f9f9;
     --code-text: #383a42;
@@ -279,7 +263,6 @@ body.theme-light-catppuccin-latte {
     --text-color: #4c4f69;
     --container-bg: #e6e9ef;
     --border-color: #ccd0da;
-    --header-bg: #eff1f5;
     --accent-color: #1e66f5;
     --code-bg: #eff1f5;
     --code-text: #4c4f69;
@@ -295,7 +278,6 @@ body.theme-light-horizon {
     --text-color: #403f53;
     --container-bg: #ffffff;
     --border-color: #edc7b7;
-    --header-bg: #fffaf5;
     --accent-color: #da103f;
     --code-bg: #fffaf5;
     --code-text: #403f53;
@@ -311,7 +293,6 @@ body.theme-light-soft-era {
     --text-color: #675f6d;
     --container-bg: #ffffff;
     --border-color: #ece3e3;
-    --header-bg: #f9f5f5;
     --accent-color: #ba8baf;
     --code-bg: #f9f5f5;
     --code-text: #675f6d;
@@ -327,7 +308,6 @@ body.theme-light-gentle-sepia {
     --text-color: #5f4b32;
     --container-bg: #fdfbf5;
     --border-color: #e0d6b8;
-    --header-bg: #f8f5e6;
     --accent-color: #a36b2d;
     --code-bg: #f8f5e6;
     --code-text: #5f4b32;
@@ -1283,16 +1263,6 @@ h4::after {
     color: var(--heading);
 }
 
-.summary-verdict.is-pass {
-    border-color: color-mix(in srgb, var(--success-color) 34%, var(--container-bg));
-    background: color-mix(in srgb, var(--success-color) 9%, var(--container-bg));
-}
-
-.summary-verdict.is-fail {
-    border-color: color-mix(in srgb, var(--fail-color) 34%, var(--container-bg));
-    background: color-mix(in srgb, var(--fail-color) 8%, var(--container-bg));
-}
-
 .summary-verdict.is-warn {
     border-color: color-mix(in srgb, var(--pending-color) 42%, var(--container-bg));
     background: color-mix(in srgb, var(--pending-color) 11%, var(--container-bg));
@@ -1549,8 +1519,7 @@ h4::after {
     gap: 7px;
 }
 
-.summary-flag.is-fail,
-.summary-flag.is-spam { color: var(--bad-text); }
+.summary-flag.is-fail { color: var(--bad-text); }
 .summary-flag.is-warn { color: var(--warn-text); }
 .summary-flag.is-ok { color: var(--ok-text); }
 .summary-flag.is-note { font-weight: 400; color: var(--muted); }
@@ -1563,11 +1532,6 @@ h4::after {
 }
 
 /* A long generated hostname, shortened in the middle; its own line when it's long. */
-.summary-host b {
-    font-weight: 500;
-    color: var(--text-color);
-}
-
 .summary-host.is-block {
     display: block;
     margin-top: 2px;
@@ -1888,7 +1852,9 @@ h4::after {
 }
 
 /* --- Headers --- */
+/* Toolbar: every control shares one height, font size and corner radius, so the row reads as one strip. */
 .headers-toolbar {
+    --control-h: 34px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1899,13 +1865,11 @@ h4::after {
 .headers-search {
     flex: 1 1 220px;
     min-width: 0;
-    padding: 6px 10px;
     border: 1px solid var(--line);
     border-radius: var(--radius-xs);
     background: var(--container-bg);
     color: var(--heading);
     font: inherit;
-    font-size: 0.85rem;
 }
 
 .headers-search:focus {
@@ -1914,8 +1878,8 @@ h4::after {
     box-shadow: var(--ring);
 }
 
-.headers-raw-btn[aria-pressed="true"] {
-    color: var(--accent-text);
+.headers-raw-btn[aria-pressed="true"],
+.signed-filter-btn[aria-pressed="true"] {
     background: color-mix(in srgb, var(--accent-color) 10%, var(--container-bg));
     border-color: color-mix(in srgb, var(--accent-color) 45%, var(--line));
 }
@@ -1948,17 +1912,7 @@ h4::after {
     overflow: auto;
 }
 
-.signed-filter-btn {
-    padding: 6px 12px 6px 10px;
-    gap: 6px;
-    color: var(--muted);
-}
-
-.signed-filter-btn[aria-pressed="true"] {
-    color: var(--accent-text);
-    background: color-mix(in srgb, var(--accent-color) 10%, var(--container-bg));
-    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--line));
-}
+.signed-filter-btn { gap: 6px; }
 
 .signed-filter-btn[aria-pressed="true"] .lock-shackle-open,
 .signed-filter-btn[aria-pressed="false"] .lock-shackle-closed {
@@ -1970,10 +1924,6 @@ h4::after {
     flex: none;
     cursor: help;
 }
-
-/* Header rows: name (opens details) and a one-line value; each row tinted by its DKIM coverage. */
-/* Toolbar: every control shares one height, font size and corner radius, so the row reads as one strip. */
-.headers-toolbar { --control-h: 34px; }
 
 .headers-toolbar .btn,
 .headers-toolbar .headers-search {
@@ -2010,17 +1960,6 @@ h4::after {
     border-radius: 4px;
 }
 
-.relay-tab[aria-pressed="true"] {
-    background: var(--container-bg);
-    color: var(--heading);
-    box-shadow: 0 0 0 1px var(--line), var(--shadow-sm);
-}
-
-.relay-tab:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
 .headers-warnings { margin-bottom: 12px; }
 
 .headers-warnings ul {
@@ -2041,6 +1980,7 @@ h4::after {
     background: var(--container-bg);
 }
 
+/* Header rows: name (opens details) and a one-line value; each row tinted by its DKIM coverage. */
 .hdr-row {
     display: grid;
     grid-template-columns: minmax(170px, 28%) minmax(0, 1fr);
@@ -2255,10 +2195,16 @@ h4::after {
 
 .relay-tab:hover { color: var(--heading); }
 
+.relay-tab[aria-pressed="true"],
 .relay-tab[aria-selected="true"] {
     background: var(--container-bg);
     color: var(--heading);
     box-shadow: 0 0 0 1px var(--line), var(--shadow-sm);
+}
+
+.relay-tab:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .relay-panel[hidden] { display: none; }
@@ -3545,8 +3491,6 @@ h4::after {
     margin: 16px 0;
 }
 
-.facts dd.dkim-expired { color: var(--warn-text); }
-
 .dkim-checklist {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
@@ -3629,9 +3573,6 @@ h4::after {
     font-weight: 700;
     color: var(--muted);
 }
-
-.dkim-signature-card > div > .notice,
-.dkim-signature-card > div > .error { margin-bottom: 4px; }
 
 /* --- Foldable panels: a tinted header that, when open, joins its panel into one card --- */
 .dkim-advanced-toggle {
@@ -3930,7 +3871,6 @@ h4::after {
 
     .hdr-name { padding-bottom: 2px; }
 
-    .hdr-row .hdr-value.is-copyable,
     .hdr-row .hdr-value {
         max-width: calc(100% - 26px);
         margin: 0 0 8px 26px;
@@ -3948,7 +3888,6 @@ h4::after {
 
     .spf-trace-node { margin-left: min(calc(var(--depth, 0) * 12px), 15%); }
 
-    /* No time column on phones: each time sits under its server name. */
     /* SPF rules: mark and name on one line, then the rule and its outcome. */
     .spf-rules,
     .spf-rules tbody { display: block; }
