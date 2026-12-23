@@ -390,7 +390,6 @@ document.addEventListener('paste', event => {
     processRawEmail(text, startRun(), { name: 'Pasted email', size: new Blob([text]).size });
 });
 const copyFailedIcon = `<svg width="16" height="16" ${iconAttrs}><path d="M6 6l12 12M18 6 6 18"/></svg>`;
-const clockIcon = `<svg width="18" height="18" ${iconAttrs}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
 
 // Filled status dot shared by header badges and DKIM check cards.
 const statusMarks = { pass: 'm4.75 8.25 2.1 2.1 4.4-4.6', fail: 'M5.6 5.6l4.8 4.8m0-4.8-4.8 4.8', warn: 'M8 4.5V8l2.25 1.5', alert: 'M8 4.4v4.2M8 11.5v.05',

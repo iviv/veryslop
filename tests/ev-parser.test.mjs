@@ -83,9 +83,10 @@ test("a Received header gives its servers, protocol, encryption and time", () =>
     "from out.example.com (out.example.com [192.0.2.1])\r\n (using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits) from nowhere by nobody)\r\n by mx.example.net (Postfix) with ESMTPS id 1; Tue, 10 Nov 2026 16:55:41 +0000 (UTC)",
     "by geopod.example with SMTP id 2 2026-11-10 16:55:11.859 +0000 UTC"
   ]).hops;
-  const { from, by, ip, tls, cipher, delay } = hops[0];
-  assert.deepEqual({ from, by, with: hops[0].with, ip, tls, cipher, delay },
-    { from: "out.example.com", by: "mx.example.net", with: "ESMTPS", ip: "192.0.2.1", tls: "TLS 1.3", cipher: "TLS_AES_256_GCM_SHA384", delay: 29.141 });
+  const { from, by, ip, tls, cipher } = hops[0];
+  assert.deepEqual({ from, by, with: hops[0].with, ip, tls, cipher },
+    { from: "out.example.com", by: "mx.example.net", with: "ESMTPS", ip: "192.0.2.1", tls: "TLS 1.3", cipher: "TLS_AES_256_GCM_SHA384" });
+  assert.equal(hops[0].timestamp - hops[1].timestamp, 29141);
   assert.deepEqual([hops[1].from, hops[1].by, hops[1].ip], [null, "geopod.example", null]);
 });
 

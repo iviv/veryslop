@@ -148,7 +148,7 @@
 :root[data-festive="pixel"] .focus-option:is(:hover, :focus) { background: #b0b0b0; }
 :root[data-festive="pixel"] .focus-option[aria-selected="true"] { background: #4f9a2c; }
 :root[data-festive="pixel"] .focus-option[aria-selected="true"] :is(.focus-option-name, .focus-option-meta, .icon) { color: #fff; }
-:root[data-festive="pixel"][data-layout="focus"] .sidebar.open { top: 84px; max-height: calc(100vh - 100px); }
+:root[data-festive="pixel"] { --popover-top: calc(var(--topbar-h, 64px) + 20px); } /* below the dripping grass */
 :root[data-festive="pixel"][data-layout="dock"] :is(.prompt.prose, .prompt.long, .prompt.code) { max-height: max(5.5rem, calc(100vh - var(--dock-h, 380px) - 307px)); }
 
 /* Keep headings and keyboard hints legible over the detailed backgrounds. */

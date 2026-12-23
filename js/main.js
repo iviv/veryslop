@@ -221,10 +221,15 @@ document.addEventListener("click", (event) => {
   if (profileMenuOpen && !event.target.closest(".profile-menu")) setProfileMenuOpen(false);
   if (todayMenuOpen && !event.target.closest(".today-menu")) setTodayMenuOpen(false);
 });
-// The docked layout sizes the page around the keyboard panel's real height.
-new ResizeObserver(() => {
-  document.documentElement.style.setProperty("--dock-h", `${keyboardCard.offsetHeight}px`);
-}).observe(keyboardCard);
+// The docked layout sizes the page around the keyboard panel's real height, and layout C opens its settings
+// under the top bar's.
+function publishHeight(element, property) {
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty(property, `${element.offsetHeight}px`);
+  }).observe(element);
+}
+publishHeight(keyboardCard, "--dock-h");
+publishHeight(document.querySelector(".topbar"), "--topbar-h");
 typingArea.addEventListener("click", () => typingArea.focus({ preventScroll: true }));
 for (const button of typoHandlingButtons) {
   button.addEventListener("click", () => {

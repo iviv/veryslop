@@ -9,7 +9,6 @@
 /* Room at the top of the bar for the lights to hang in; the bar lets the warm backdrop show through a little */
 [data-festive] .topbar { background: color-mix(in srgb, var(--topbar) 82%, transparent); }
 [data-festive] .topbar-inner { padding-block: 40px 8px; }
-:root[data-festive][data-layout="focus"] .sidebar.open { top: 90px; max-height: calc(100vh - 106px); }
 :root[data-festive][data-layout="dock"] :is(.prompt.prose, .prompt.long, .prompt.code) { max-height: max(5.5rem, calc(100vh - var(--dock-h, 380px) - 323px)); }
 
 /* Backdrop: a warm harvest glow, a doodle wallpaper, soft out-of-focus lights, and a few drifting doodles.

@@ -36,7 +36,8 @@
 }
 [data-layout="dock"] :is(.prompt.prose, .prompt.long, .prompt.code) { max-height: max(5.5rem, calc(100vh - var(--dock-h, 380px) - 295px)); }
 
-/* Layout C: one centered column; settings open in a popover */
+/* Layout C: one centered column; settings open in a popover under the top bar, which can be more than one row */
+:root { --popover-top: calc(var(--topbar-h, 63px) - 1px); }
 [data-layout="focus"] main.shell { padding-top: 16px; }
 [data-layout="focus"] .workspace { display: block; max-width: 1000px; margin-inline: auto; }
 [data-layout="focus"] .main-column { gap: 12px; }
@@ -44,8 +45,8 @@
 [data-layout="focus"] .settings-button[aria-expanded="true"] { border-color: var(--accent-soft-line); background: var(--accent-soft); color: var(--accent-ink); }
 [data-layout="focus"] .sidebar { display: none; }
 [data-layout="focus"] .sidebar.open {
-  position: fixed; top: 62px; right: max(16px, calc((100% - 1176px) / 2)); z-index: 20;
-  display: grid; grid-template-columns: minmax(0, 1fr); width: 330px; max-height: calc(100vh - 78px); overflow-y: auto;
+  position: fixed; top: var(--popover-top); right: max(16px, calc((100% - 1176px) / 2)); z-index: 20;
+  display: grid; grid-template-columns: minmax(0, 1fr); width: 330px; max-height: calc(100vh - var(--popover-top) - 16px); overflow-y: auto;
   padding: 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); box-shadow: 0 18px 50px rgb(0 0 0 / 18%);
 }
 [data-layout="focus"] .sidebar .tip-card { display: none; }
@@ -67,9 +68,13 @@
   .shell { width: calc(100% - 32px); }
   main.shell { padding-block: 24px 40px; }
   .topbar-center { order: 3; width: 100%; }
+  .topbar-actions { flex-basis: auto; }
   .view-switch { flex: 1; }
   .view-switch .segment { flex: 1; padding: 0 8px; }
   .keyboard-card { padding: 16px; }
   .card-footer { padding-left: 16px; }
+  :is(.topbar-actions, .heading-actions, .keyboard-controls) { flex-wrap: wrap; }
+  :is([data-layout="dock"], [data-layout="focus"]) .keyboard-card { grid-template: "heading" "controls" "keyboard" "legend" / minmax(0, 1fr); }
+  [data-layout="focus"] .tip-inline { grid-area: auto; justify-self: start; }
   .legend-note { margin-left: 0; }
 }

@@ -200,7 +200,6 @@
       this.helo = null;
       this.tls = null;
       this.cipher = null;
-      this.delay = null;
       this.fullHeader = null;
     }
   }
@@ -323,14 +322,6 @@
 
         dto.hops.push(hop);
       });
-
-      for (let i = 0; i < dto.hops.length - 1; i++) {
-        const current = dto.hops[i];
-        const prev = dto.hops[i+1];
-        if (current.timestamp && prev.timestamp) {
-            current.delay = (current.timestamp - prev.timestamp) / 1000;
-        }
-      }
 
       return dto;
     }
