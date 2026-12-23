@@ -6,17 +6,11 @@
 // The Ghast drifts across the top of the screen, unimpressed, and spits a fireball that fizzles out.
 surpriseScenes.ghastfloat = () => {
   const ghast = element("div", "surprise-bob");
-  const say = (text, at) => {
-    const bubble = element("span", "surprise-bubble wrap surprise-timed", text);
-    bubble.style.cssText = `--say-at: ${at}s; --say-dur: 2.6s; --wrap: 240px`;
-    return bubble;
-  };
   ghast.append(
-    say(pick(["OH WOW. A FLAWLESS RUN. ALERT THE MEDIA.", "AMAZING. TRULY. I'M SO EXCITED. LOOK AT MY FACE.", "OH GOOD, YOU AGAIN.", "WOW. ZERO TYPOS. WANT A MEDAL?"]), .6),
-    say(pick(["I'M NOT CRYING. IT'S ALLERGIES.", "I'D CLAP, BUT I HAVE TENTACLES.", "FINE. THAT WAS GOOD. DON'T TELL ANYONE.", "I'M ONLY HERE FOR THE SNACKS."]), 3.6),
+    timedLine(pick(["OH WOW. A FLAWLESS RUN. ALERT THE MEDIA.", "AMAZING. TRULY. I'M SO EXCITED. LOOK AT MY FACE.", "OH GOOD, YOU AGAIN.", "WOW. ZERO TYPOS. WANT A MEDAL?"]), .6, 2.6),
+    timedLine(pick(["I'M NOT CRYING. IT'S ALLERGIES.", "I'D CLAP, BUT I HAVE TENTACLES.", "FINE. THAT WAS GOOD. DON'T TELL ANYONE.", "I'M ONLY HERE FOR THE SNACKS."]), 3.6, 2.6),
     walker("ghast", 6, ".5s"));
-  const fizzle = element("div", "surprise-pop", pick(["PFFT.", "MEH.", "*FIREBALL NOISES*", "WHATEVER."]));
-  fizzle.style.cssText = "left: 50vw; top: 40vh; --pop-at: 6.4s";
+  const fizzle = popWord(pick(["PFFT.", "MEH.", "*FIREBALL NOISES*", "WHATEVER."]), "50vw", "40vh", 6.4);
   return [surpriseRunner(ghast, { top: "14vh", dur: 9, leftward: true }), fizzle];
 };
 everydayScenes.push("ghastfloat");

@@ -33,24 +33,14 @@ const blazeCheers = [
 
 // The Blaze floats across like it owns the stage, roasts two of the cast, gives up on roasting you, and leaves to applause.
 surpriseScenes.blazeroast = () => {
-  const roasts = blazeRoasts.slice().sort(() => Math.random() - .5);
+  const roasts = shuffle(blazeRoasts);
   const blaze = element("div", "surprise-bob");
-  const say = (text, at) => {
-    const bubble = element("span", "surprise-bubble wrap surprise-timed", text);
-    bubble.style.cssText = `--say-at: ${at}s; --say-dur: 2.4s; --wrap: 250px`;
-    return bubble;
-  };
-  blaze.append(say(roasts[0], 1.5), say(roasts[1], 4.1), say(pick(blazeClosers), 6.7), walker("blaze", 7, ".22s"));
-  const pop = (text, at, left, top) => {
-    const node = element("div", "surprise-pop", text);
-    node.style.cssText = `left: ${left}; top: ${top}; --pop-at: ${at}s`;
-    return node;
-  };
+  blaze.append(timedLine(roasts[0], 1.5, 2.4, 250), timedLine(roasts[1], 4.1, 2.4, 250), timedLine(pick(blazeClosers), 6.7, 2.4, 250), walker("blaze", 7, ".22s"));
   return [
     surpriseRunner(blaze, { top: "26vh", dur: 10.5, leftward: true }),
-    pop(pick(["OHHHHH!", "SICK BURN!", "BURNED!"]), 3, "26vw", "62vh"),
-    pop(pick(["BA-DUM-TSS!", "OOOOOH!", "ROASTED!"]), 5.8, "72vw", "64vh"),
-    pop(pick(["*MIC DROP*", "*APPLAUSE*", "GOODNIGHT!"]), 8.8, "50vw", "44vh"),
+    popWord(pick(["OHHHHH!", "SICK BURN!", "BURNED!"]), "26vw", "62vh", 3),
+    popWord(pick(["BA-DUM-TSS!", "OOOOOH!", "ROASTED!"]), "72vw", "64vh", 5.8),
+    popWord(pick(["*MIC DROP*", "*APPLAUSE*", "GOODNIGHT!"]), "50vw", "44vh", 8.8),
     ...Array.from({ length: 8 }, (_, index) => fallingLoot(`${10 + index * 11}vw`, 8.6 + index * .12, 2.6, 0, "star"))
   ];
 };
@@ -58,8 +48,7 @@ everydayScenes.push("blazeroast");
 funWords.blaze = [["blazeroast"], "SICK BURN!"];
 funWords.roast = [["blazeroast"], "ROAST TIME!"];
 secretCheers.push("SICK BURN!", "ROASTED!");
-blazeBanter.forEach((line) => typoVisitors.push(["blaze", line]));
-blazeCheers.forEach((line) => finishCheers.push(["blaze", line]));
+addBanter("blaze", blazeBanter, blazeCheers);
 
 // Same rules as every finger check: the burn is a joke, the advice is real and matches the keyboard guide.
 fingerCast.blaze = () => walker("blaze", 3.4, ".22s");

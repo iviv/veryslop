@@ -2,7 +2,7 @@
 
 // Block world's sheep, cows, polar bears and fish: their scenes, the UFO, the joke stage, the secret words SHEEP, COW,
 // MOO, UFO, POLAR, BEAR, FISH, FARM and JOKE, corner lines and finger checks. Their pictures are on the cast sheet
-// (make-cast.mjs). Loads after daniel-ender.js (addPixelSprite) and before daniel-banter.js.
+// (make-cast.mjs). Loads after daniel.js.
 
 addPixelSprite("fence", { b: "#9a6b3a", B: "#6e4a25" }, [
   ".bb......bb.", ".bB......bB.", "bbbbbbbbbbbb", "BBBBBBBBBBBB", ".bB......bB.", ".bB......bB.",
@@ -15,19 +15,6 @@ addPixelSprite("ufo", { g: "#9fe8ff", G: "#5fb4d8", w: "#ffffff", m: "#b8bec8", 
   ["MyMMMcMMMyMMMcMMMyMMMM", ".dddddddddddddddddddd.", "....dddddddddddddd...."],
   ["McMMMyMMMcMMMyMMMcMMMM", ".dddddddddddddddddddd.", "....dddddddddddddd...."]
 ].map((frame) => frame.map((row) => row.replaceAll("y", "w").replaceAll("c", "a"))));
-
-// A line that shows for a while during a scene, over whoever it is added to.
-function timedLine(text, at, dur = 2.4, wrap = 240) {
-  const bubble = element("span", "surprise-bubble wrap surprise-timed", text);
-  bubble.style.cssText = `--say-at: ${at}s; --say-dur: ${dur}s; --wrap: ${wrap}px`;
-  return bubble;
-}
-// Someone from the cast sheet with their lines, walking along the ground from left to right.
-function stroller(who, scale, { lines = [], frame = ".32s", dur = 9, delay = 0, floor = 80 } = {}) {
-  const body = element("div");
-  body.append(...lines, walker(who, scale, frame));
-  return surpriseRunner(body, { top: `calc(${floor}vh - ${Math.round(spriteSizes[`${who}1`][1] * scale)}px)`, dur, delay });
-}
 
 // ---- Scenes ------------------------------------------------------------------------------------------
 // Sheep jump a fence one by one while somebody counts them, until the counter (or a sheep) falls asleep.
@@ -86,11 +73,10 @@ surpriseScenes.fishschool = () => {
   return [
     fish(6, 34, 0, 9, first, .9), fish(4.4, 54, .9, 9, second, 3.3), fish(3.6, 26, 1.7, 9, third, 5.6),
     fish(2.6, 46, 1.4, 8.6), fish(2.4, 66, .5, 9.4), fish(2.8, 64, 2.4, 8.8),
-    ...Array.from({ length: 12 }, () => {
-      const bubble = element("div", "surprise-spark");
-      bubble.style.cssText = `left: ${Math.round(between(8, 92))}vw; top: ${Math.round(between(35, 75))}vh; --c: #bfefff; --dx: ${Math.round(between(-20, 20))}px; --dy: ${-Math.round(between(90, 190))}px; --delay: ${between(.5, 7).toFixed(2)}s`;
-      return bubble;
-    })
+    ...Array.from({ length: 12 }, () => spark({
+      left: `${Math.round(between(8, 92))}vw`, top: `${Math.round(between(35, 75))}vh`, colour: "#bfefff",
+      dx: between(-20, 20), dy: -between(90, 190), delay: between(.5, 7).toFixed(2)
+    }))
   ];
 };
 
@@ -172,15 +158,10 @@ const takeJoke = shuffledBag([
 const jokeScales = { ender: 4.4, ghast: 5.4, creeper: 5, blaze: 5.4, steve: 4.6, fish: 6 };
 surpriseScenes.joketime = () => {
   const [who, setup, answer] = takeJoke();
-  const pop = (text, at, left) => {
-    const node = element("div", "surprise-pop", text);
-    node.style.cssText = `left: ${left}; top: 46vh; --pop-at: ${at}s`;
-    return node;
-  };
   return [
     stroller(who, jokeScales[who] ?? 4.6, { dur: 10, lines: [timedLine(setup, .9, 3, 260), timedLine(answer, 4.2, 3, 260)] }),
-    pop(pick(["BA-DUM-TSS!", "HA! HA! HA!", "*GROAN*", "GOOD ONE!"]), 5.4, "74vw"),
-    ...(chance(.5) ? [pop(pick(["*CRICKETS*", "BOOOO! (ENCORE!)", "MOM, IT'S DOING JOKES AGAIN"]), 7.4, "34vw")] : [])
+    popWord(pick(["BA-DUM-TSS!", "HA! HA! HA!", "*GROAN*", "GOOD ONE!"]), "74vw", "46vh", 5.4),
+    ...(chance(.5) ? [popWord(pick(["*CRICKETS*", "BOOOO! (ENCORE!)", "MOM, IT'S DOING JOKES AGAIN"]), "34vw", "46vh", 7.4)] : [])
   ];
 };
 
@@ -228,8 +209,7 @@ const animalCheers = {
   fish: ["FIN-ISHED! GET IT?", "THAT WAS REEL-Y GOOD!", "O-FISH-ALLY AWESOME!", "YOU'RE OFF THE HOOK!", "WOW! WHAT WAS IT AGAIN?"],
   ender: ["I WATCHED EVERY KEY. NICE.", "I'M BEHIND THE SCREEN. CLAPPING.", "YOU'RE GOOD. TOO GOOD. *STARES*", "SEE YOU TONIGHT. IN THE GAME. MAYBE."]
 };
-for (const [who, lines] of Object.entries(animalBanter)) lines.forEach((line) => typoVisitors.push([who, line]));
-for (const [who, lines] of Object.entries(animalCheers)) lines.forEach((line) => finishCheers.push([who, line]));
+for (const who of Object.keys(animalBanter)) addBanter(who, animalBanter[who], animalCheers[who]);
 
 // Same rules as every finger check: the joke is silly, the advice is real and matches the keyboard guide.
 fingerCast.sheep = () => walker("sheep", 3.6, ".5s");

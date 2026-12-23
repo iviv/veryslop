@@ -38,32 +38,26 @@
     "carrot", "cookie", "sword", "pickaxe", "stonepick", "crown", "xp", "fish", "slime", "pig", "chick",
     ...Object.keys(extras).map((name) => `${name}1`)];
   const mobs = ["cow1", "sheep1", "polarbear1", "fish1", "llama1", "alpaca1", "squid1", "ghast1", "creeper1", "ocelot1", "wolf1", "ender1", "steve1", "zombie1", "blockpig1", "dolphin", "rider1"];
-  const kinds = [...items, ...items, ...mobs].filter((kind) => spriteSizes[kind]);
-  for (let i = kinds.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
-  }
+  const kinds = shuffle([...items, ...items, ...mobs]);
   const cruise = 9;        // pixels a second they settle back to
   const top = 140;         // fastest, after a run of bumps (pixels a second)
   const kick = 1.22;       // how much faster a bump leaves them
   const settle = .18;      // how quickly extra speed wears off (per second)
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
   let bodies = [];
   let width = 0, height = 0, ratio = 1, fade = 1;
 
-  const rand = (low, high) => low + Math.random() * (high - low);
   function make(kind) {
-    const [w, h] = spriteSizes[kind] ?? [12, 12];
+    const [w, h] = spriteSizes[kind];
     // Big mobs come out smaller so everything ends up roughly loot-sized.
-    const scale = Math.max(1.5, Math.round(rand(3, 5) * Math.min(1, 14 / Math.max(w, h)) * 2) / 2);
+    const scale = Math.max(1.5, Math.round(between(3, 5) * Math.min(1, 14 / Math.max(w, h)) * 2) / 2);
     const node = document.createElement("canvas");
     node.style.width = `${w * scale}px`;
     node.style.height = `${h * scale}px`;
     layer.append(node);
-    const angle = rand(0, Math.PI * 2), speed = rand(.6, 1.4) * cruise;
+    const angle = between(0, Math.PI * 2), speed = between(.6, 1.4) * cruise;
     return {
       kind, node, painted: false, covered: false, reach: Math.hypot(w, h) * scale * .57, w: w * scale, h: h * scale, scale, r: Math.max(w, h) * scale * .45, x: 0, y: 0,
-      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, turn: rand(0, 360), spin: rand(-8, 8), squash: 0
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, turn: between(0, 360), spin: between(-8, 8), squash: 0
     };
   }
 
@@ -109,8 +103,8 @@
     // Spread them out without overlaps, trying a few spots for each.
     for (const body of bodies) {
       for (let tries = 0; tries < 30; tries++) {
-        body.x = rand(body.r, width - body.r);
-        body.y = rand(body.r, height - body.r);
+        body.x = between(body.r, width - body.r);
+        body.y = between(body.r, height - body.r);
         if (!bodies.some((other) => other !== body && other.x && Math.hypot(other.x - body.x, other.y - body.y) < other.r + body.r)) break;
       }
     }
@@ -171,7 +165,7 @@
           const speed = Math.hypot(body.vx, body.vy) || 1, faster = Math.min(top, Math.max(speed * kick, cruise * 1.6));
           body.vx *= faster / speed;
           body.vy *= faster / speed;
-          body.spin = Math.max(-90, Math.min(90, body.spin + rand(-30, 30)));
+          body.spin = Math.max(-90, Math.min(90, body.spin + between(-30, 30)));
           body.squash = 1;
         }
       }
@@ -182,7 +176,7 @@
     if (document.documentElement.dataset.festive !== "pixel") return;
     if (!bodies.length || width !== innerWidth || height !== innerHeight) populate();
     else if (paintedFor !== document.documentElement.dataset.theme) repaint();
-    if (still.matches) return draw();
+    if (reducedMotion.matches) return draw();
     step(dt);
     draw();
   });

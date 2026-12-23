@@ -2,7 +2,7 @@
 
 // Block world's squid, a nervous wreck with ten arms (one for every finger, as it likes to point out) who inks when
 // startled, and everything is startling. Its scene, the secret word SQUID, corner lines and finger checks. Its picture is
-// on the cast sheet (make-cast.mjs). Loads after daniel-animals.js (timedLine) and before daniel-banter.js.
+// on the cast sheet (make-cast.mjs). Loads after daniel.js.
 
 addPixelSprite("ink", { k: "#17141f", K: "#2b2638" }, [
   ".....kk.......", "..k..kkk...k..", ".....kkkk.....", "...kkkkkkkk...", "..kkKKkkkkkk..", ".kkKKkkkkkkkk.", ".kkKkkkkkkkkkk",
@@ -21,8 +21,7 @@ surpriseScenes.squidink = () => {
   const chick = element("div", "surprise-ender");
   chick.style.cssText = `left: 74vw; top: calc(80vh - 50px); --at: ${fright - .7}s; --stay: 4s`;
   chick.append(element("span", "surprise-bubble", pick(["PEEP.", "HI.", "BOO?"])), pixelSprite("chick", 5));
-  const pop = element("div", "surprise-pop", pick(["SPLORT!", "INK-CIDENT!", "BLOOORP!", "OOPS."]));
-  pop.style.cssText = `left: 50vw; top: 22vh; --pop-at: ${fright}s`;
+  const pop = popWord(pick(["SPLORT!", "INK-CIDENT!", "BLOOORP!", "OOPS."]), "50vw", "22vh", fright);
   // Spread over a grid of 4 by 3, a little out of place.
   const splats = Array.from({ length: 12 }, (_, index) => {
     const splat = element("div", "surprise-ink");
@@ -39,18 +38,17 @@ everydayScenes.push("squidink", "squidink");
 funWords.squid = [["squidink"], "SQUID INK-COMING!"];
 secretCheers.push("INK-REDIBLE!", "SQUID GOALS!");
 
-[
+addBanter("squid", [
   "AAH! A TYPO! *INKS*", "I PRESSED TEN KEYS AT ONCE. ALL WRONG.", "WAS THAT ME? IT'S USUALLY ME.",
   "MY ARMS ARE IN A KNOT AGAIN", "DON'T PANIC! THAT'S MY JOB!", "I'LL COVER IT WITH INK. NOBODY WILL KNOW.",
   "ARM SIX DID IT. BAD ARM SIX.", "I'M SCARED OF THE SEMICOLON TOO", "I SAW MY REFLECTION. I SCREAMED. IT SCREAMED.",
   "KEEP CALM AND SQUID ON"
-].forEach((line) => typoVisitors.push(["squid", line]));
-[
+], [
   "INK-REDIBLE!", "TEN HIGH FIVES! NO, WAIT. FIVE HIGH TENS!", "I'M SO HAPPY I INKED A LITTLE",
   "YOU DID IT! I HID UNDER A ROCK!", "I HUGGED MYSELF. FIVE TIMES.", "YOU'RE SQUID-TASTIC! AND I'M STICKY!",
   "I WROTE YOU A CARD. IT'S ALL INK.", "GARY THE DOLPHIN SAYS EEE. I SAY AAH!",
   "THAT WAS TENSE. I HAVE TEN TENSE ARMS.", "WANT MY AUTOGRAPH? I BROUGHT THE INK."
-].forEach((line) => finishCheers.push(["squid", line]));
+]);
 
 // Same rules as every finger check: the joke is silly, the advice is real and matches the keyboard guide.
 fingerCast.squid = () => walker("squid", 3.6, ".6s");

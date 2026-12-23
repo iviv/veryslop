@@ -1,26 +1,17 @@
 "use strict";
 
 // Block world's Creeper, a fan cameo: very, very sad. Its scene, the secret word CREEPER and its
-// lines. Loads after daniel.js and before daniel-banter.js.
+// lines. Loads after daniel.js.
 
 // The Creeper shuffles across, tries to explode, and can't even do that.
-surpriseScenes.creepersigh = () => {
-  const scale = 5, tall = Math.round(spriteSizes.creeper1[1] * scale);
-  const creeper = element("div");
-  const say = (text, at) => {
-    const bubble = element("span", "surprise-bubble wrap surprise-timed", text);
-    bubble.style.cssText = `--say-at: ${at}s; --say-dur: 2.4s; --wrap: 260px`;
-    return bubble;
-  };
-  creeper.append(
-    say(pick(["OH. A FLAWLESS RUN. GOOD FOR YOU.", "HI. DON'T MIND ME. NOBODY DOES.", "I CAME TO CELEBRATE. *SIGH*"]), .4),
-    say(pick(["OK. BIG MOMENT. HERE I GO. SSSSSS...", "WATCH THIS. SSSSSSSS...", "TIME TO GO OUT WITH A BANG. SSSSS..."]), 3),
-    say(pick(["...NOTHING. AS USUAL.", "...I CAN'T EVEN EXPLODE RIGHT.", "...I'LL JUST GO BE GREEN SOMEWHERE."]), 5.6),
-    walker("creeper", scale, ".9s"));
-  const fizzle = element("div", "surprise-pop", pick(["PFFT.", "*SAD FIZZLE*", "...POP?", "MEH."]));
-  fizzle.style.cssText = "left: 50vw; top: 50vh; --pop-at: 5.2s";
-  return [surpriseRunner(creeper, { top: `calc(80vh - ${tall}px)`, dur: 10 }), fizzle];
-};
+surpriseScenes.creepersigh = () => [
+  stroller("creeper", 5, { dur: 10, frame: ".9s", lines: [
+    timedLine(pick(["OH. A FLAWLESS RUN. GOOD FOR YOU.", "HI. DON'T MIND ME. NOBODY DOES.", "I CAME TO CELEBRATE. *SIGH*"]), .4, 2.4, 260),
+    timedLine(pick(["OK. BIG MOMENT. HERE I GO. SSSSSS...", "WATCH THIS. SSSSSSSS...", "TIME TO GO OUT WITH A BANG. SSSSS..."]), 3, 2.4, 260),
+    timedLine(pick(["...NOTHING. AS USUAL.", "...I CAN'T EVEN EXPLODE RIGHT.", "...I'LL JUST GO BE GREEN SOMEWHERE."]), 5.6, 2.4, 260)
+  ] }),
+  popWord(pick(["PFFT.", "*SAD FIZZLE*", "...POP?", "MEH."]), "50vw", "50vh", 5.2)
+];
 everydayScenes.push("creepersigh");
 funWords.creeper = [["creepersigh"], "SSSS... *SIGH*"];
 secretCheers.push("*SAD HISS*");
@@ -33,11 +24,10 @@ fingerWarnings.push(
   { who: "creeper", keys: "x", line: "X is your LEFT RING finger's key. X is also what I draw on every day of my calendar. Sigh." },
   { who: "creeper", keys: "v", line: "V is LEFT index, just below F. I tried to blow up once. It went V-ery badly. Left index, please." }
 );
-const creeperBanter = [
+addBanter("creeper", [
   "IT'S FINE. I'M USED TO FAILING.", "I TRIED TO EXPLODE ONCE. FIZZLED.", "TYPOS? I HAVE BIGGER PROBLEMS.",
   "NOBODY HUGS ME. SSSS. *SIGH*", "AT LEAST YOU HAVE HANDS", "I'D CRY, BUT IT'S NOT WORTH IT"
-];
-const creeperCheers = [
+], [
   "YOU DID IT. HAPPY FOR YOU. *SIGH*", "THAT WAS GREAT. UNLIKE MY LIFE.", "I SMILED. INSIDE. A LITTLE.",
   "GOOD JOB. I'LL GO BE GREEN NOW.", "YOU FINISHED. I NEVER FINISH ANYTHING", "HAPPIEST I'VE BEEN ALL WEEK. MEH."
-];
+]);

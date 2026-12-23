@@ -2,7 +2,7 @@
 
 // Block world's dolphin double act: two dolphins, one of them called Gary, who take turns leaping up to tell a joke and
 // mostly get it wrong. Their scene, the secret words GARY and FLIPPER, corner lines and finger checks. The one-liners
-// for single leaps are in daniel.js (takeDolphinLine). Loads after daniel.js and before daniel-banter.js.
+// for single leaps are in daniel.js (takeDolphinLine). Loads after daniel.js.
 
 // One line per leap, two to four leaps. The first dolphin starts and they take turns.
 const takeDolphinJoke = shuffledBag([
@@ -39,8 +39,7 @@ surpriseScenes.dolphinduo = () => {
       at: index * leap, leap, line, scale: 4.4, wrap
     });
   });
-  const laugh = element("div", "surprise-pop", pick(["BA-DUM-SPLASH!", "EEE EEE EEE!", "*WET APPLAUSE*", "*ONE CLAM CLAPS*", "SPLOOSH!", "GARY, NO."]));
-  laugh.style.cssText = `left: 50vw; top: 24vh; --pop-at: ${(lines.length - .35) * leap}s`;
+  const laugh = popWord(pick(["BA-DUM-SPLASH!", "EEE EEE EEE!", "*WET APPLAUSE*", "*ONE CLAM CLAPS*", "SPLOOSH!", "GARY, NO."]), "50vw", "24vh", (lines.length - .35) * leap);
   return [...leaps, laugh];
 };
 everydayScenes.push("dolphinduo", "dolphinduo");
@@ -49,16 +48,15 @@ funWords.gary = [["dolphinduo"], "IT'S GARY!"];
 funWords.flipper = [["dolphinduo"], "FLIPPER FIVE!"];
 secretCheers.push("GARY APPROVES!", "FLIPPER FIVE!");
 
-[
+addBanter("dolphin", [
   "GARY DID IT. I SAW GARY.", "I PRESSED THAT KEY WITH MY FOREHEAD", "OOPS. WAS THAT KEY LOAD-BEARING?",
   "THAT TYPO CAN SWIM. LET IT GO.", "I ONCE SPELLED FISH WITH A 7", "THE KEYBOARD STARTED IT. EEE!",
   "I'D HELP, BUT I'M A DOLPHIN", "THAT WASN'T A TYPO. THAT WAS DOLPHIN.", "YOU BLINKED. I DON'T KNOW HOW TO BLINK."
-].forEach((line) => typoVisitors.push(["dolphin", line]));
-[
+], [
   "I CLAPPED! NOW I'M UPSIDE DOWN.", "GARY CRIED. GARY IS SO PROUD.", "YOU WIN ONE (1) SLIGHTLY WET FISH",
   "I TOLD THE WHOLE OCEAN. IT WAVED.", "SO GOOD I FORGOT TO BREATHE AIR", "TEN OUT OF FISH!",
   "YOU DID THAT ON PORPOISE!", "FLIPPER FIVE! *MISSES*", "I UNDERSTOOD NONE OF IT. AMAZING!"
-].forEach((line) => finishCheers.push(["dolphin", line]));
+]);
 
 // Same rules as every finger check: the joke is silly, the advice is real and matches the keyboard guide.
 fingerWarnings.push(
