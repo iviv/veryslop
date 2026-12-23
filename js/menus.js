@@ -4,6 +4,17 @@
 
 let focusMenuOpen = false;
 
+for (const area of focusAreas) {
+  const option = element("li", "focus-option");
+  option.id = `focus-option-${area.id}`;
+  option.setAttribute("role", "option");
+  option.tabIndex = -1;
+  option.dataset.focus = area.id;
+  option.append(element("span", "focus-option-name", area.name), icon("check"), element("span", "focus-option-meta"));
+  option.addEventListener("click", () => chooseFocus(area.id));
+  focusList.append(option);
+}
+
 function renderFocusMenu() {
   for (const option of focusList.children) {
     const area = areaById.get(option.dataset.focus);
@@ -30,7 +41,7 @@ function chooseFocus(id) {
   // Picking a focus also answers the first-run choice.
   if (!settings.welcomed) {
     settings.welcomed = true;
-    settings.focus = id;
+    setFocus(id);
     saveSettings();
     startRound();
     return;
@@ -39,10 +50,8 @@ function chooseFocus(id) {
     typingArea.focus({ preventScroll: true });
     return;
   }
-  settings.focus = id;
+  setFocus(id);
   saveSettings();
-  currentPassage = null;
-  currentPractice = null;
   startRound();
 }
 

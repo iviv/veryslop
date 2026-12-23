@@ -57,7 +57,7 @@ function reviewLesson(area) {
 // A review round: a fresh mix of the lesson's checkpoint material, or one of its programs for code.
 function reviewPractice(review, length) {
   const checkpoint = review.lesson.list.at(-1);
-  const base = { type: "review", mode: "review", keys: [], slowKeys: [], pairs: [], review };
+  const base = { type: "review", mode: "review", keys: [], pairs: [], review };
   return checkpoint.samples
     ? { ...base, code: true, ...joinCode([pick(checkpoint.samples)]) }
     : { ...base, text: checkpointText(checkpoint, length) };

@@ -23,37 +23,33 @@ function newKeysUnit(keys) {
   const drills = [];
   const refs = {};
   const reach = (key) => `${homeKeyOf[key]}${key}${homeKeyOf[key]}`;
+  const label = (key) => (keyName(key) === key ? key.toUpperCase() : keyName(key));
+  const capital = (text) => text[0].toUpperCase() + text.slice(1);
   keys.forEach(([key, words], index) => {
     const home = homeKeyOf[key];
-    const label = (k) => (keyName(k) === k ? k.toUpperCase() : keyName(k));
-    const capital = (text) => text[0].toUpperCase() + text.slice(1);
     const name = label(key);
-    // Two home keys on the same hand and two on the other, never the key's own home key or the pinky.
-    const same = [...(left.has(key) ? "fds" : "jkl")].filter((partner) => partner !== home).slice(0, 2);
-    const other = [...(left.has(key) ? "jk" : "fd")];
-    const previous = keys[index - 1]?.[0];
-    // A home key needs no reach: find it, then pair it with the home keys taught before it, then words.
+    const pairsWith = (partners) => partners.map((partner) => `${partner}${key} ${key}${partner}`).join(" ");
+    // Find and reach are where the key is learned, so they ask for a clean run (see `gate`).
+    const steps = [{ title: `Find ${name}`, prompt: `${key} ${key} ${key} ${key}`, gate: true }];
     if (home === key) {
+      // A home key needs no reach: pair it with the home keys taught before it, then words.
       const known = keys.slice(0, index).map(([before]) => before);
-      const steps = [
-        { title: `Find ${name}`, prompt: `${key} ${key} ${key} ${key}`, gate: true },
-        ...(known.length ? [{ title: `${capital(name)} with the keys so far`, prompt: known.map((before) => `${before}${key} ${key}${before}`).join(" ") }] : []),
-        ...(words ? [{ title: `${capital(name)} in words`, prompt: words }] : [])
-      ];
-      refs[key] = steps.map((_, step) => `letters-${drills.length + step + 1}`);
-      drills.push(...steps);
-      return;
-    }
-    const steps = [
-      // Find and reach are where the key is learned, so they ask for a clean run (see `gate`).
-      { title: `Find ${name}`, prompt: `${key} ${key} ${key} ${key}`, gate: true },
-      { title: `Reach for ${name} and back`, prompt: `${reach(key)} ${reach(key)} ${key}${home}${key} ${key}${home}${key}`, gate: true },
-      { title: `${capital(name)} with home keys`, prompt: [...same, ...other].map((partner) => `${partner}${key} ${key}${partner}`).join(" ") },
-      { title: `${capital(name)} in pairs and words`, prompt: words }
-    ];
-    // Mixed with the reach learned just before; the first reach follows a home key, which needs no mix.
-    if (previous && homeKeyOf[previous] !== previous) {
-      steps.push({ title: `${capital(label(previous))} and ${name} together`, prompt: `${reach(previous)} ${reach(key)} ${previous}${key} ${key}${previous}` });
+      if (known.length) steps.push({ title: `${capital(name)} with the keys so far`, prompt: pairsWith(known) });
+      if (words) steps.push({ title: `${capital(name)} in words`, prompt: words });
+    } else {
+      // Two home keys on the same hand and two on the other, never the key's own home key or the pinky.
+      const same = [...(left.has(key) ? "fds" : "jkl")].filter((partner) => partner !== home).slice(0, 2);
+      const other = [...(left.has(key) ? "jk" : "fd")];
+      steps.push(
+        { title: `Reach for ${name} and back`, prompt: `${reach(key)} ${reach(key)} ${key}${home}${key} ${key}${home}${key}`, gate: true },
+        { title: `${capital(name)} with home keys`, prompt: pairsWith([...same, ...other]) },
+        { title: `${capital(name)} in pairs and words`, prompt: words }
+      );
+      // Mixed with the reach learned just before; the first reach follows a home key, which needs no mix.
+      const previous = keys[index - 1]?.[0];
+      if (previous && homeKeyOf[previous] !== previous) {
+        steps.push({ title: `${capital(label(previous))} and ${name} together`, prompt: `${reach(previous)} ${reach(key)} ${previous}${key} ${key}${previous}` });
+      }
     }
     refs[key] = steps.map((_, step) => `letters-${drills.length + step + 1}`);
     drills.push(...steps);
@@ -266,7 +262,7 @@ function numberRowCourse() {
       courseLesson("symbols", "Type symbols and prices",
         ["shifted-14", "shifted-15", "shifted-5", "shifted-6", "shifted-16", "shifted-17", "formats-5", "shifted-19", "shifted-26"])
     ],
-    text: { name: "Numbers in context", short: "Numbers", kind: "sentences", list: numberSentences }
+    text: { name: "Numbers in context", short: "Numbers", list: numberSentences }
   };
 }
 
@@ -278,7 +274,7 @@ function homeRowCourse() {
   ]);
   return {
     id: "home", name: "Home row",
-    text: { name: "Home-row words", short: "Words", kind: "words", list: homeWords },
+    text: { name: "Home-row words", short: "Words", list: homeWords },
     units: [
       {
         id: "keys", name: "Home keys", short: "Keys",
@@ -345,7 +341,7 @@ function topRowCourse() {
     ["q", "qu qui quit quiet quote equal squad quest"], ["p", "pa ap up op pit top pie pop paper"]
   ]);
   return {
-    id: "top", name: "Top row", text: { name: "Top-row words", short: "Words", kind: "words", list: topWords },
+    id: "top", name: "Top row", text: { name: "Top-row words", short: "Words", list: topWords },
     units: [
       {
         id: "keys", name: "Top keys", short: "Keys",
@@ -418,7 +414,7 @@ function bottomRowCourse() {
     ["z", "za ze az oz zap zoo size lazy zone"], ["/", "a/b and/or yes/no on/off in/out up/down"]
   ]);
   return {
-    id: "bottom", name: "Bottom row", text: { name: "All-letter sentences", short: "Pangrams", kind: "sentences", list: pangrams },
+    id: "bottom", name: "Bottom row", text: { name: "All-letter sentences", short: "Pangrams", list: pangrams },
     units: [
       {
         id: "keys", name: "Bottom keys", short: "Keys",
@@ -495,7 +491,7 @@ function capitalsCourse() {
     return { title: `Capital ${upper}`, prompt: `${upper}${letter} ${letter}${upper} ${upper}${letter}${upper} ${upper}${letter}` };
   };
   return {
-    id: "capitals", name: "Capitals and Shift", text: { name: "Capitals in context", short: "Sentences", kind: "sentences", list: capitalSentences },
+    id: "capitals", name: "Capitals and Shift", text: { name: "Capitals in context", short: "Sentences", list: capitalSentences },
     units: [
       {
         id: "shift", name: "Shift with the opposite hand", short: "Opposite Shift",
@@ -551,7 +547,7 @@ function capitalsCourse() {
 
 function punctuationCourse() {
   return {
-    id: "punctuation", name: "Punctuation", text: { name: "Punctuation in context", short: "Sentences", kind: "sentences", list: punctuationSentences },
+    id: "punctuation", name: "Punctuation", text: { name: "Punctuation in context", short: "Sentences", list: punctuationSentences },
     units: [
       {
         id: "comma", name: "Comma and period", short: "Comma & period",
@@ -655,7 +651,7 @@ function codeCourse() {
   });
   // Practice and text use the multi-line code samples rather than the one-line course snippets.
   return {
-    id: "code", name: "Code symbols", code: true, units, text: { name: "Code", short: "Code", kind: "code", list: codeSamples },
+    id: "code", name: "Code symbols", code: true, units, text: { name: "Code", short: "Code", list: codeSamples },
     lessons: [
       courseLesson("brackets", "Type brackets", ["brackets-1", "brackets-2", "brackets-3", "brackets-4", "brackets-9", "brackets-10", "brackets-13", "brackets-15"]),
       courseLesson("operators", "Type operators", ["operators-1", "operators-2", "operators-3", "operators-5", "operators-6", "operators-10", "operators-16", "operators-21"]),
@@ -674,15 +670,14 @@ const drills = [];
 // Every real word the letter rows know, for checkpoints that use only the keys taught so far.
 const letterWords = [...new Set([...homeWords, ...topWords, ...bottomWords, ...commonWords])].filter((word) => /^[a-z]+$/.test(word));
 for (const area of focusAreas) {
-  area.units.forEach((unit, unitIndex) => {
-    unit.number = unitIndex + 1;
+  for (const unit of area.units) {
     unit.items = itemsOf(unit);
     unit.list = unit.drills.map((drill, index) => ({
       ...drill, area, unit, index: index + 1, id: `${area.id}/${unit.id}-${index + 1}`,
       // One key over and over ("r r r r", "/ / / /", or a single number reach) runs twice as long.
       single: drill.single ?? new Set(drill.prompt.replace(/\s/g, "")).size === 1
     }));
-  });
+  }
   const byRef = new Map(area.units.flatMap((unit) => unit.list).map((drill) => [drill.id.slice(area.id.length + 1), drill]));
   const resolve = (ref) => {
     const drill = byRef.get(ref);
@@ -721,18 +716,20 @@ for (const area of focusAreas) {
   });
   // The course path: every lesson's drills and checkpoint, in order.
   area.path = area.lessons.flatMap((lesson) => lesson.list);
-  area.drills = [...area.units.flatMap((unit) => unit.list), ...area.lessons.map((lesson) => lesson.list.at(-1))];
-  drills.push(...area.drills);
+  drills.push(...area.units.flatMap((unit) => unit.list), ...area.lessons.map((lesson) => lesson.list.at(-1)));
   const practiceUnits = area.units.filter((unit) => !unit.review && unit.practice !== false);
   area.pool = [...new Set(practiceUnits.flatMap((unit) => unit.items))];
   area.characters = new Set(area.pool.join(""));
   area.practiceTypes = [
     { id: "mixed", name: "Mixed", description: `A bit of everything from the ${area.name.toLowerCase()} library.` },
-    ...practiceUnits.map((unit) => ({ id: unit.id, name: unit.short, description: unit.instruction, unit })),
+    ...practiceUnits.map((unit) => ({ id: unit.id, name: unit.short, description: unit.instruction })),
     { id: "weak", name: "Weak keys", description: "Built from the keys you miss most often in this focus, and the keys and pairs that slow you down." }
   ];
-  // Code practice is real code, picked by language.
+  // Code practice is real code, picked by language, so the keys it uses count too. Return is left out: every
+  // sample has it.
   if (area.code) {
+    const sampleText = codeSamples.map((sample) => sample.code).join("").replaceAll("\n", "");
+    area.characters = new Set([...area.characters, ...sampleText]);
     area.practiceTypes = [
       { id: "mixed", name: "Mixed", description: "Real code in a mix of languages." },
       ...codeGroups.map((group) => ({ id: group.id, name: group.name, description: group.description ?? `Typical ${group.name} exercises.` })),
@@ -752,17 +749,6 @@ const lengthRange = { min: 120, max: 240 };
 // Lesson and library drills repeat their pattern to about this many keys, so each one stays short.
 const lessonLength = 60;
 const lessonLengthFor = (drill) => (drill.single ? lessonLength * 2 : lessonLength);
-
-for (const area of focusAreas) {
-  const option = element("li", "focus-option");
-  option.id = `focus-option-${area.id}`;
-  option.setAttribute("role", "option");
-  option.tabIndex = -1;
-  option.dataset.focus = area.id;
-  option.append(element("span", "focus-option-name", area.name), icon("check"), element("span", "focus-option-meta"));
-  option.addEventListener("click", () => chooseFocus(area.id));
-  focusList.append(option);
-}
 
 const books = passageData.flatMap(({ paragraphs, ...book }) =>
   paragraphs.map((text) => ({ ...book, text, words: text.split(" ").length })));

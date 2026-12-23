@@ -21,30 +21,26 @@ function weakKeysFor(area) {
 // What a Weak keys round works on: the keys you miss most, then keys and pairs of keys that slow you down.
 // `missed` (keys from one attempt) stands in for all of it when a result offers to practice those keys.
 function weakTargetsFor(area, missed = null) {
-  if (missed) return { keys: missed, slowKeys: [], pairs: [] };
+  if (missed) return { keys: missed, pairs: [] };
   const missedKeys = weakKeysFor(area).slice(0, 4);
   const slowKeys = slowKeysFor(area).filter((key) => !missedKeys.includes(key)).slice(0, Math.min(2, 5 - missedKeys.length));
   const texts = area.code ? codeSamples.map((sample) => sample.code) : area.pool;
   const pairs = slowPairsFor(area, texts).slice(0, 2);
-  return { keys: [...missedKeys, ...slowKeys], slowKeys, pairs };
+  return { keys: [...missedKeys, ...slowKeys], pairs };
 }
 
 // Weak-key rounds favour real course material that contains the key or pair, then fall back to simple repeats.
-// Slow pairs only come from material that has them.
-function weakItem(area, targets, pool = area.pool) {
+// Slow pairs only come from material that has them, so they always have a match.
+function weakItem(targets, pool) {
   const target = pick([...targets.keys, ...targets.pairs]);
   const matches = pool.filter((item) => item.includes(target));
   if (matches.length > 0 && (target.length > 1 || Math.random() < 0.7)) return pick(matches);
-  if (target.length > 1) return pick(area.pool.filter((item) => item.includes(target)));
   const home = homeOf[target];
   return home ? `${home}${target}${home}` : `${target}${target}${target}`;
 }
 
 // Code practice: whole samples, never cut mid-way, until the round reaches about its length in typed keys.
-// `missed` (keys from one attempt) stands in for the long-term weak keys.
-function buildCodePractice(area, type, length, missed = null) {
-  const { keys, slowKeys, pairs } = type === "weak" ? weakTargetsFor(area, missed) : { keys: [], slowKeys: [], pairs: [] };
-  const mode = type === "weak" && keys.length + pairs.length < (missed ? 1 : 2) ? "mixed" : type;
+function codePractice(mode, { keys, pairs }, length) {
   let pool = mode === "mixed" ? codeSamples : codeSamples.filter((sample) => sample.group === mode);
   if (mode === "weak") {
     const hits = (sample) => [...sample.code].filter((character) => keys.includes(character)).length
@@ -60,7 +56,7 @@ function buildCodePractice(area, type, length, missed = null) {
     chosen.push(sample);
     size += sample.typed + 2;
   }
-  return { type, mode, keys, slowKeys, pairs, missed: !!missed, code: true, ...joinCode(chosen) };
+  return joinCode(chosen);
 }
 
 // A practice round. Weak keys come from long-term stats, or from `missed`: the keys missed in one attempt,
@@ -68,26 +64,28 @@ function buildCodePractice(area, type, length, missed = null) {
 // with what the course has taught so far.
 function buildPractice(area, typeId, length, missed = null, pool = null) {
   const type = area.practiceTypes.some((option) => option.id === typeId) ? typeId : "mixed";
-  if (area.code) return buildCodePractice(area, type, length, missed);
-  const targets = type === "weak" ? weakTargetsFor(area, missed) : { keys: [], slowKeys: [], pairs: [] };
+  const targets = type === "weak" ? weakTargetsFor(area, missed) : { keys: [], pairs: [] };
+  // Too little to go on makes the round a mix.
   const mode = type === "weak" && targets.keys.length + targets.pairs.length < (missed ? 1 : 2) ? "mixed" : type;
+  const practice = { type, mode, ...targets, missed: !!missed };
+  if (area.code) return { ...practice, code: true, ...codePractice(mode, targets, length) };
   const parts = [];
   let size = 0;
   while (size < length) {
     const item = mode === "weak"
-      ? (Math.random() < 0.75 ? weakItem(area, targets, pool ?? area.pool) : pool ? pick(pool) : practiceItem(area, "mixed"))
+      ? (Math.random() < 0.75 ? weakItem(targets, pool ?? area.pool) : pool ? pick(pool) : practiceItem(area, "mixed"))
       : practiceItem(area, mode);
     if (item === parts.at(-1)) continue;
     parts.push(item);
     size += item.length + 1;
   }
-  return { type, mode, ...targets, missed: !!missed, text: parts.join(" ") };
+  return { ...practice, text: parts.join(" ") };
 }
 
 // Code text: one, two or three samples in a single language, so the passage reads like one file.
 const codeTextSamples = { short: 1, medium: 2, long: 3 };
 
-function codePassage(area, lengthKey) {
+function codePassage(lengthKey) {
   const count = codeTextSamples[lengthKey];
   const groups = shuffle(codeGroups.map((group) => group.id));
   const group = groups.find((id) => codeSamples.filter((sample) => sample.group === id).length >= count) ?? groups[0];
@@ -96,13 +94,13 @@ function codePassage(area, lengthKey) {
   const name = codeGroups.find((option) => option.id === group).name;
   return {
     title: chosen.length === 1 ? chosen[0].title : `${name} exercises`, author: name, url: null, generated: true,
-    code: true, text, syntax, lines: text.split("\n").length, words: text.split(/\s+/).filter(Boolean).length
+    code: true, text, syntax, lines: text.split("\n").length
   };
 }
 
 // Focus text joins shuffled sentences or words until the passage reaches its minimum length.
 function focusPassage(area, lengthKey) {
-  if (area.code) return codePassage(area, lengthKey);
+  if (area.code) return codePassage(lengthKey);
   const minimum = { short: 60, medium: 120, long: 220 }[lengthKey];
   const parts = [];
   let words = 0;
@@ -121,6 +119,14 @@ function focusPassage(area, lengthKey) {
 let currentPassage = null;
 let currentPractice = null;
 let currentSprint = null;
+
+// Passages and practice rounds belong to the focus they were made for, so they go when it changes.
+function setFocus(id) {
+  if (id === settings.focus) return;
+  settings.focus = id;
+  currentPassage = null;
+  currentPractice = null;
+}
 
 function drawPassage() {
   const area = currentArea();
@@ -157,10 +163,9 @@ function repeatPattern(pattern, length) {
   return chunks;
 }
 
-// A checkpoint: a fresh shuffle of its lesson's items, whole items only, to about `length` keys. Each attempt
-// gets a new mix, so a pass shows the skill rather than a memorized line.
-// A checkpoint mix: about a fifth from earlier lessons (`review`), and in the letter rows about three fifths
-// real words using only the keys taught so far (`words`); the rest from the lesson's own drills.
+// A checkpoint: whole items in a fresh mix, to about `length` keys. Each attempt gets a new one, so a pass shows
+// the skill rather than a memorized line. About a fifth comes from earlier lessons (`review`), in the letter rows
+// about three fifths is real words using only the keys taught so far (`words`), and the rest is the lesson's own drills.
 function checkpointText(drill, length) {
   const own = shuffledBag(drill.pool);
   const words = drill.words ? shuffledBag(drill.words) : null;

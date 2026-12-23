@@ -122,35 +122,62 @@ function drawKeyboard() {
 
 const { leftShift, rightShift, deleteKey } = drawKeyboard();
 let highlighted = [];
-let round;
-let timer = null;
-// The clock only counts time spent typing: a gap between keystrokes counts for at most this long.
-const idleLimit = 5000;
 
-function activeTime(now = performance.now()) {
-  if (round.lastKeyAt === null) return round.activeMs;
-  return round.activeMs + Math.min(now - round.lastKeyAt, idleLimit);
+function renderKeyboard() {
+  for (const key of highlighted) key.classList.remove("target", "shift-hint", "use-shift", "missed");
+  highlighted = [];
+  keyboardFigure.hidden = !settings.keyboard;
+  fingerGuide.hidden = !settings.keyboard;
+  document.documentElement.dataset.keyboard = settings.keyboard ? "on" : "off";
+  keyboardButton.setAttribute("aria-checked", String(settings.keyboard));
+  hintButton.setAttribute("aria-checked", String(settings.hints));
+  hintButton.disabled = !settings.keyboard;
+  fingerColorButton.setAttribute("aria-checked", String(settings.fingerColors));
+  soundButton.setAttribute("aria-checked", String(settings.sound));
+  get("toggle-ghost").setAttribute("aria-checked", String(settings.ghost));
+  fingerColorButton.disabled = !settings.keyboard;
+  keyboard.classList.toggle("finger-colors", settings.fingerColors);
+  if (!settings.keyboard) return;
+
+  // While typos wait to be deleted, the next key to press is delete.
+  if (settings.hints && round.pending.length > 0 && round.endedAt === null) {
+    deleteKey.classList.add("target");
+    highlighted.push(deleteKey);
+    fingerGuide.replaceChildren("Press", element("kbd", "guide-key", "delete"), element("strong", "", `Right pinky · ${plural(round.pending.length, "typo")} to remove`));
+    return;
+  }
+
+  const target = round.characters[round.position];
+  const entry = keyMap.get(target);
+  if (!settings.hints || !entry || round.endedAt !== null || !welcomePanel.hidden) {
+    fingerGuide.textContent = "Find the raised marks on F and J to reset your hands.";
+    return;
+  }
+
+  entry.key.classList.add("target");
+  highlighted.push(entry.key);
+  if (entry.shifted) {
+    const shift = entry.finger.startsWith("L") ? rightShift : leftShift;
+    shift.classList.add("shift-hint");
+    entry.key.classList.add("use-shift");
+    highlighted.push(shift);
+  }
+  const wrongKey = keyMap.get(round.lastWrong)?.key;
+  if (wrongKey && wrongKey !== entry.key) {
+    wrongKey.classList.add("missed");
+    highlighted.push(wrongKey);
+  }
+
+  const parts = ["Next", element("kbd", "guide-key", describeKey(target)), element("strong", "", fingerText(entry))];
+  if (round.lastWrong !== null) {
+    const chip = element("span", "wrong-chip", "you hit");
+    chip.append(element("kbd", "", describeKey(round.lastWrong)));
+    parts.push(chip);
+  }
+  fingerGuide.replaceChildren(...parts);
 }
 
-function stopClock() {
-  clearInterval(timer);
-  timer = null;
-}
-
-function pauseClock() {
-  round.activeMs = activeTime();
-  round.lastKeyAt = null;
-  round.lastCorrectAt = null;
-  stopClock();
-}
-
-function pauseRound() {
-  pauseClock();
-  setStatus("Paused · type to continue.");
-  renderStats();
-}
-
-function tick() {
-  if (performance.now() - round.lastKeyAt >= idleLimit) pauseRound();
-  else renderStats();
+function fingerText(entry) {
+  if (!entry.shifted) return fingers[entry.finger];
+  return `${fingers[entry.finger]} + ${entry.finger.startsWith("L") ? "right" : "left"} Shift`;
 }
