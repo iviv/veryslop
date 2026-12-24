@@ -9,7 +9,7 @@ get("profile-new").addEventListener("click", () => setProfileForm(profileFormMod
 get("profile-rename").addEventListener("click", () => setProfileForm(profileFormMode === "rename" ? null : "rename"));
 get("profile-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const name = profileNameInput.value.replace(/\s+/g, " ").trim().slice(0, profileNameLimit);
+  const name = cleanProfileName(profileNameInput.value);
   if (!name) {
     showProfileError("Type a name first.");
     return;
@@ -51,6 +51,15 @@ get("profile-delete").addEventListener("click", () => {
   leavingProfile = true;
   try { localStorage.removeItem(settingsKey); } catch { /* Nothing more to remove. */ }
   location.reload();
+});
+get("profile-export").addEventListener("click", exportProfile);
+get("profile-import").addEventListener("click", () => importFile.click());
+importFile.addEventListener("change", chooseImportFile);
+get("import-add").addEventListener("click", importAsNew);
+get("import-replace").addEventListener("click", importOverActive);
+get("import-cancel").addEventListener("click", () => {
+  closeImport();
+  get("profile-import").focus();
 });
 // The profile menu and the Today panel keep their own keys while open, so nothing reaches the drill: Escape closes
 // them, and so does tabbing out.
