@@ -5,7 +5,7 @@
    the most buttons. Once the row fits, the brand grows to fill it. */
 .brand { flex: 1 1 150px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
 .brand-mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 700 14px var(--mono); box-shadow: inset 0 -3px 0 var(--accent-shadow); }
-.topbar-actions { flex: 1 1 180px; display: flex; justify-content: flex-end; gap: 8px; }
+.topbar-actions { flex: 1 1 180px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
 /* Controls */
 .button {
