@@ -150,6 +150,7 @@ function setProfileMenuOpen(open) {
 
 function setProfileForm(mode) {
   profileFormMode = mode;
+  closeImport();
   get("profile-form").hidden = !mode;
   profileError.hidden = true;
   if (!mode) return;
