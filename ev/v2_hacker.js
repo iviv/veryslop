@@ -1,6 +1,6 @@
 // --- Hacker mode: a terminal look over any theme, toggled with the ` key ---
 // Purely visual. It reads the page's state (jumpState, summaryState, network, currentEmail, lastInput
-// from v2_render.js) and never changes a check. Styles are in v2_hacker.css.
+// from v2_render.js), borrows its toast and saved settings, and never changes a check. Styles are in v2_hacker.css.
 (() => {
     const root = document.documentElement;
     const storageKey = 'emailParserHacker';
@@ -281,24 +281,11 @@
     }, { passive: true });
 
     // --- Switching it on and off ---
-    function announce(html) {
-        copyToast.classList.remove('is-error');
-        copyToast.innerHTML = html;
-        copyToast.classList.add('visible');
-        // Shares the copy toast's timer, so neither cuts the other short.
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => copyToast.classList.remove('visible'), 1800);
-    }
-
     function setHacker(on, { animate = true } = {}) {
         if (on === state.on) return;
         state.on = on;
         root.classList.toggle('hacker-mode', on);
-        try {
-            localStorage.setItem(storageKey, on ? '1' : '0');
-        } catch {
-            // Only persistence is optional.
-        }
+        saveSetting(storageKey, on ? '1' : '0');
         if (on) {
             document.body.append(statusBar);
             renderStatus();
@@ -306,7 +293,7 @@
             startRain();
             pasteInput.placeholder = hackerPlaceholder;
             if (animate) {
-                if (reducedMotion.matches) announce('<span>Hacker mode on</span>');
+                if (reducedMotion.matches) openToast('<span>Hacker mode on</span>');
                 else showBoot();
             }
         } else {
@@ -320,7 +307,7 @@
             clearTimeout(powerTimer);
             root.classList.remove('hacker-powerup');
             pasteInput.placeholder = defaultPlaceholder;
-            if (animate) announce('<span>Hacker mode off. Press</span><kbd>`</kbd><span>to turn it back on</span>');
+            if (animate) openToast('<span>Hacker mode off. Press</span><kbd>`</kbd><span>to turn it back on</span>');
         }
     }
 
@@ -345,11 +332,5 @@
         }
     });
 
-    let saved = null;
-    try {
-        saved = localStorage.getItem(storageKey);
-    } catch {
-        // Without storage it starts off each time.
-    }
-    if (saved === '1') setHacker(true, { animate: false });
+    if (readSetting(storageKey) === '1') setHacker(true, { animate: false });
 })();

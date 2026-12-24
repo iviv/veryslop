@@ -7,7 +7,7 @@
 // varies a little in pitch and level, so a run of keys sounds like typing rather than a metronome, and Space
 // and Return sound deeper, like the bigger keys they are. Sounds stay off until the Sound switch turns them on.
 
-const keySound = { context: null, out: null, noise: null, soften: null, wet: null, down: new Map() };
+const keySound = { context: null, out: null, noise: null, down: new Map() };
 
 // Per key size: `bump` is the faint keycap tick, `tap` the muffled low-pass thump of the damper, `body` a short
 // falling tone and `release` the puff on the way up. A layer without a level is left out. Measured on renders, a
@@ -67,7 +67,7 @@ function soundContext() {
     out.connect(soften);
     soften.connect(context.destination);
     soften.connect(room).connect(wet).connect(context.destination);
-    Object.assign(keySound, { context, out, noise, soften, wet });
+    Object.assign(keySound, { context, out, noise });
   }
   if (keySound.context.state === "suspended") keySound.context.resume();
   return keySound.context;

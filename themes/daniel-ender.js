@@ -3,26 +3,7 @@
 // Block world's Enderman, a fan cameo: his teleporting and creeping scenes, the one who stands beside the page and
 // watches, the secret words ENDER and CREEPY and his finger checks. Loads after daniel.js and adds to its lists.
 
-// Adds a two-frame pixel sprite, `${name}1` and `${name}2`, for walker() and pixelSprite(). Each row is a string
-// with one character per pixel ("." is empty), each character a key of `ink`.
-function addPixelSprite(name, ink, body, legs) {
-  const draw = (rows) => {
-    const runs = {};
-    rows.forEach((row, y) => {
-      for (const { 0: run, index } of row.matchAll(/([^.])\1*/g)) {
-        (runs[run[0]] ??= []).push(`M${index} ${y}h${run.length}v1h-${run.length}z`);
-      }
-    });
-    return Object.entries(runs).map(([key, path]) => `<path fill="${ink[key]}" d="${path.join("")}"/>`).join("");
-  };
-  const defs = document.querySelector(".pixel-doodles defs");
-  const width = Math.max(...[...body, ...legs[0], ...legs[1]].map((row) => row.length));
-  legs.forEach((frame, index) => {
-    const rows = [...body, ...frame];
-    spriteSizes[`${name}${index + 1}`] = [width, rows.length];
-    defs.insertAdjacentHTML("beforeend", `<g id="p-${name}${index + 1}">${draw(rows)}</g>`);
-  });
-}
+const enderPurple = ["#d65cff", "#f6c8ff", "#7b4fc9"]; // his teleporting puffs
 
 // He blinks around the screen in puffs of purple, and leaves with one of our blocks.
 surpriseScenes.enderblink = () => {
@@ -33,22 +14,16 @@ surpriseScenes.enderblink = () => {
     { x: 36, at: 5.1, block: true, line: pick(["NICE BLOCK. MINE NOW.", "I'M JUST BORROWING IT", "FOR MY COLLECTION", "OOH, A GRASS ONE"]) },
     { x: 82, at: 7.5, block: true, line: pick(["I'LL BRING IT BACK. MAYBE.", "WHERE DO I PUT THIS?", "DON'T TELL ANYONE", "PUT IT ON MY TAB"]) }
   ];
-  const puff = (x, at) => Array.from({ length: 12 }, () => {
-    const bit = element("div", "surprise-spark");
-    bit.style.cssText = `left: calc(${x}vw + ${Math.round(between(-30, 30))}px); top: calc(80vh - ${Math.round(between(20, tall))}px); --c: ${pick(["#d65cff", "#f6c8ff", "#7b4fc9"])}; --dx: ${Math.round(between(-60, 60))}px; --dy: ${-Math.round(between(10, 90))}px; --delay: ${(at + between(0, .25)).toFixed(2)}s`;
-    return bit;
-  });
+  const puff = (x, at) => Array.from({ length: 12 }, () => spark({
+    left: `calc(${x}vw + ${Math.round(between(-30, 30))}px)`, top: `calc(80vh - ${Math.round(between(20, tall))}px)`, colour: pick(enderPurple),
+    dx: between(-60, 60), dy: -between(10, 90), delay: (at + between(0, .25)).toFixed(2)
+  }));
   return stops.flatMap(({ x, at, block, line }) => {
     const spot = element("div", "surprise-ender");
     spot.style.cssText = `left: calc(${x}vw - ${6 * scale}px); top: calc(80vh - ${tall}px); --at: ${at}s; --stay: ${stay}s`;
     const figure = element("div", "surprise-props");
     figure.append(walker("ender", scale, "1.6s"));
-    if (block) {
-      const grass = element("div", "surprise-prop");
-      grass.style.cssText = `left: ${2 * scale}px; top: ${14 * scale}px`;
-      grass.append(pixelSprite("grass", scale * .9));
-      figure.append(grass);
-    }
+    if (block) addProp(figure, pixelSprite("grass", scale * .9), 2 * scale, 14 * scale);
     spot.append(element("span", "surprise-bubble", line), figure);
     return [spot, ...puff(x, at), ...puff(x, at + stay - .1)];
   });
@@ -158,17 +133,16 @@ function watcherLeaves() {
   const { node, x, y, timer } = watcher;
   watcher = null;
   clearTimeout(timer);
-  const puff = Array.from({ length: 10 }, () => {
-    const bit = element("div", "surprise-spark");
-    bit.style.cssText = `left: ${Math.round(x + between(-20, 20))}px; top: ${Math.round(y + between(-50, 50))}px; --c: ${pick(["#d65cff", "#f6c8ff", "#7b4fc9"])}; --dx: ${Math.round(between(-50, 50))}px; --dy: ${-Math.round(between(10, 80))}px; --delay: 0s`;
-    return bit;
-  });
+  const puff = Array.from({ length: 10 }, () => spark({
+    left: `${Math.round(x + between(-20, 20))}px`, top: `${Math.round(y + between(-50, 50))}px`, colour: pick(enderPurple),
+    dx: between(-50, 50), dy: -between(10, 80), delay: 0
+  }));
   node.replaceWith(...puff);
   setTimeout(() => puff.forEach((bit) => bit.remove()), 2500);
 }
 function watcherAppears() {
-  if (watcher || !peeksAllowed() || document.hidden) return;
-  const margin = (innerWidth - Math.min(1176, innerWidth - 64)) / 4;
+  if (watcher || !scenesAllowed() || document.hidden) return;
+  const margin = sideMargin();
   if (margin < 60) return;
   const scale = 4, [wide, high] = spriteSizes.ender1;
   const x = chance(.5) ? innerWidth - margin : margin, bottom = 66;

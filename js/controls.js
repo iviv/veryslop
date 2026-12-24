@@ -46,10 +46,10 @@ function updateTypoHelp() {
       ? `When more than ${streakLimit} typos land within ${streakWindow} keys, you go back to the start of the sentence.`
       : `Stops when more than ${streakLimit} typos land within ${streakWindow} keys.`,
     perfect: `Any typo restarts the ${attemptName()}. Use it on patterns you already know.`,
-    custom: limit === 0 ? "The first typo stops it." : `Stops after more than ${limit} ${limit === 1 ? "typo" : "typos"}.`,
+    custom: limit === 0 ? "The first typo stops it." : `Stops after more than ${plural(limit, "typo")}.`,
     off: "Never resets. Typos still count toward accuracy."
   }[mode];
-  const countsOnce = mode === "streak" || (mode === "custom" && settings.typoLimit > 0);
+  const countsOnce = mode === "streak" || (mode === "custom" && limit > 0);
   const note = countsOnce ? " Repeated presses on one character count once." : "";
   typoLimitHelp.textContent = help + note;
   renderBudget();
@@ -154,7 +154,7 @@ function renderPracticeTypes(area, selected) {
     chip.setAttribute("aria-pressed", String(option.id === selected));
     chip.addEventListener("click", () => {
       if (option.id === selected) {
-        typingArea.focus({ preventScroll: true });
+        focusPractice();
         return;
       }
       settings.practice[area.id] = option.id;

@@ -11,11 +11,7 @@
     "sydney", "goldengate", "rio", "machu", "stonehenge", "moai", "parthenon", "empire", "angkor"];
   const dark = new Set(["cave", "night", "empire"]);
   const every = 3 * 60 * 1000;
-  const order = [...landscapes, ...landmarks];
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
+  const order = shuffle([...landscapes, ...landmarks]);
   let index = 0, front = 0;
   function url(name) {
     const file = landmarks.includes(name) ? `blocks/${name}.webp` : `${name}.png`;

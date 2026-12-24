@@ -1,12 +1,10 @@
-# Paints block world's ten wallpapers as small pixel-art PNGs (480x270), shown scaled up by daniel-walls.js.
+# Paints block world's ten landscape wallpapers as small pixel-art PNGs (480x270), shown scaled up by daniel-walls.js.
 # Run from the repo: python3 themes/wallpapers/make-walls.py themes/wallpapers   (add --sheet for a preview sheet)
-import os, sys, math
+import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixelart import *
-from PIL import Image
 
-OUT = next((a for a in sys.argv[1:] if not a.startswith("--")), os.path.dirname(os.path.abspath(__file__)))
-os.makedirs(OUT, exist_ok=True)
+OUT = output_folder()
 
 def save(cv, name):
     cv.img.save(f"{OUT}/{name}.png")
@@ -22,7 +20,7 @@ def day():
     tops = cv.ridge(200, [(70, 10), (18, 3)], 13, "#5aa53a", edge="#74c04e", shade=("#4a9130", 24))
     for x in range(12, W, 38): cv.oak(x + cv.rng.randint(-8, 8), tops[min(W - 1, x)] + 2)
     cv.house(250, tops[257] + 1)
-    t2 = cv.ridge(228, [(90, 6), (12, 2)], 14, "#4c9a2e", edge="#66b744", shade=("#3f8726", 20))
+    cv.ridge(228, [(90, 6), (12, 2)], 14, "#4c9a2e", edge="#66b744", shade=("#3f8726", 20))
     cv.flowers(232, 262, 260, ["#ffd23f", "#ff6b6b", "#ffffff", "#c58bff"])
     return cv
 
@@ -57,7 +55,7 @@ def morning():
     for x, y, s in [(260, 40, 3), (20, 70, 2), (380, 60, 2)]: cv.cloud(x, y, s, c="#ffe3d0", c2="#f4c3b8")
     cv.ridge(150, [(70, 20), (18, 5)], 31, "#a993c8", edge="#bda9d8", shade=("#9a84bb", 30))
     cv.haze(150, 175, "#fff0dc", .8)
-    tops = cv.ridge(172, [(60, 12), (15, 3)], 32, "#7f7fb4", edge="#9393c4", shade=("#6f6fa4", 20))
+    cv.ridge(172, [(60, 12), (15, 3)], 32, "#7f7fb4", edge="#9393c4", shade=("#6f6fa4", 20))
     cv.haze(165, 190, "#ffe6d2", .7)
     cv.water(190, H, "#f7cfa8", "#8f8fc0", glint="#fff4dc", reflect=(150, "#fff1c2"))
     g = cv.ridge(222, [(40, 14), (10, 3)], 33, "#3f5a46", edge="#55745a", shade=("#334c3a", 20))
@@ -245,8 +243,4 @@ def cherry():
 scenes = dict(day=day, winter=winter, morning=morning, cave=cave, forest=forest, beach=beach, desert=desert,
               sunset=sunset, night=night, cherry=cherry)
 for name, fn in scenes.items(): save(fn(), name)
-if "--sheet" in sys.argv:
-  sheet = Image.new("RGB", (W * 5, H * 2))
-  for i, name in enumerate(scenes):
-      sheet.paste(Image.open(f"{OUT}/{name}.png"), ((i % 5) * W, (i // 5) * H))
-  sheet.resize((W * 5, H * 2)).save(f"{OUT}/sheet.png")
+save_sheet(OUT, scenes)

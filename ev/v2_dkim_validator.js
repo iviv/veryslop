@@ -1,15 +1,14 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./v2_dns'), require('node:crypto').webcrypto);
+    module.exports = factory(require('./v2_dns'), require('./v2_email_parser').textBytes, require('node:crypto').webcrypto);
   } else {
-    Object.assign(root, factory(root.EmailDns, root.crypto));
+    Object.assign(root, factory(root.EmailDns, root.textBytes, root.crypto));
   }
-}(typeof self !== 'undefined' ? self : this, function (dns, crypto) {
+}(typeof self !== 'undefined' ? self : this, function (dns, textBytes, crypto) {
   const algorithms = { 'rsa-sha256': 'rsa', 'ed25519-sha256': 'ed25519' };
   const rsaAlgorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
   const fieldName = /^[!-9;-~]+$/;
-  const trimWsp = value => value.replace(/^[ \t]+|[ \t]+$/g, '');
-  const splitTagList = value => value.replace(/\r\n(?=[ \t])/g, '').split(':').map(trimWsp);
+  const splitTagList = value => value.replace(/\r\n(?=[ \t])/g, '').split(':').map(dns.trimWhitespace);
 
   function decodeBase64(value) {
     const text = value.replace(/[ \t\r\n]/g, '');
@@ -17,10 +16,15 @@
     return Uint8Array.from(atob(text), char => char.charCodeAt(0));
   }
 
-  function wireBytes(value, email) {
-    return email.wireBytes
-      ? Uint8Array.from(value, char => char.charCodeAt(0))
-      : new TextEncoder().encode(value);
+  // A signature covers its own header with the b= value left out.
+  function withoutSignatureValue(rawField) {
+    const split = rawField.indexOf(':') + 1;
+    return rawField.slice(0, split) + rawField.slice(split).replace(/(^|;)([ \t\r\n]*b[ \t\r\n]*=)[^;]*/, '$1$2');
+  }
+
+  // The key lookup, for the step-by-step explanation.
+  function keyQuestion(record) {
+    return { type: 'TXT', name: record.dnsName || null, records: record.records ?? null, error: record.records ? null : record.error || null };
   }
 
   // Web Crypto imports RSA keys as SPKI. DKIM also publishes bare PKCS#1 keys.
@@ -73,31 +77,11 @@
       return lines.length ? lines.join('\r\n') + '\r\n' : '';
     }
 
-    getRawHeaderFields(rawHeaders) {
-      const fields = [];
-      const counts = new Map();
-      let current = null;
-      for (const line of rawHeaders.split(/\r?\n/)) {
-        if (/^[ \t]/.test(line)) {
-          if (current) current.raw += '\r\n' + line;
-          continue;
-        }
-        const colon = line.indexOf(':');
-        current = colon > 0 ? { key: trimWsp(line.slice(0, colon)).toLowerCase(), raw: line } : null;
-        if (current) {
-          current.instance = counts.get(current.key) || 0;
-          counts.set(current.key, current.instance + 1);
-          fields.push(current);
-        }
-      }
-      return fields;
-    }
-
     canonicalizeHeader(rawField, algorithm) {
       if (algorithm === 'simple') return rawField + '\r\n';
       const colon = rawField.indexOf(':');
-      const key = trimWsp(rawField.slice(0, colon)).toLowerCase();
-      const value = trimWsp(rawField.slice(colon + 1).replace(/\r\n/g, '').replace(/[ \t]+/g, ' '));
+      const key = dns.trimWhitespace(rawField.slice(0, colon)).toLowerCase();
+      const value = dns.trimWhitespace(rawField.slice(colon + 1).replace(/\r\n/g, '').replace(/[ \t]+/g, ' '));
       return key + ':' + value + '\r\n';
     }
 
@@ -105,7 +89,7 @@
       const expected = dkim.tags.bh;
       if (!expected) return { valid: false, error: 'Missing body hash' };
       const bodyAlgorithm = (dkim.tags.c || 'simple').split('/')[1] || 'simple';
-      const bytes = wireBytes(this.canonicalizeBody(email.body, bodyAlgorithm), email);
+      const bytes = textBytes(this.canonicalizeBody(email.body, bodyAlgorithm), email.wireBytes);
       const length = dkim.tags.l === undefined ? bytes.length : Number(dkim.tags.l);
       if ((dkim.tags.l !== undefined && !/^\d{1,76}$/.test(dkim.tags.l)) ||
           !Number.isSafeInteger(length) || length > bytes.length) {
@@ -119,7 +103,7 @@
     async fetchPublicKey(selector, domain) {
       const name = dns.normalizeName(selector + '._domainkey.' + domain, true);
       if (!name) return { error: 'Invalid DKIM DNS name' };
-      const dnsCommand = 'dig TXT ' + name;
+      const dnsCommand = dns.digCommand('TXT', name);
       let records;
       try {
         records = await this.queryDns(name, 'TXT');
@@ -191,7 +175,7 @@
       const bodyMissing = Boolean(bodyError) && email.headersOnly === true;
       const missingError = 'The message body wasn\'t included, so only the signed headers could be checked';
 
-      const rawFields = this.getRawHeaderFields(email.rawHeaders);
+      const rawFields = email.headerFields;
       const signatures = rawFields.filter(entry => entry.key === field);
       const matches = field => {
         const parsed = dns.parseTags(field.raw.slice(field.raw.indexOf(':') + 1)).tags;
@@ -202,25 +186,24 @@
       if (!ownField || !matches(ownField)) return { valid: false, error: 'DKIM signature header could not be matched', bodyHash };
       if (!rawFields.some(field => field.key === 'from')) return { valid: false, error: 'From header is absent', bodyHash };
 
-      const available = rawFields.filter(field => field !== ownField).reverse();
-      const signedFields = [];
-      for (const name of dkim.signedHeaders) {
-        const index = available.findIndex(field => field.key === name.toLowerCase());
-        if (index >= 0) signedFields.push(available.splice(index, 1)[0]);
+      // Each name in h= takes the lowest header of that name not taken yet (RFC 6376 section 5.4.2).
+      const available = new Map();
+      for (const rawField of rawFields) {
+        if (rawField === ownField) continue;
+        if (!available.has(rawField.key)) available.set(rawField.key, []);
+        available.get(rawField.key).push(rawField);
       }
+      const signedFields = dkim.signedHeaders.map(name => available.get(name.toLowerCase())?.pop()).filter(Boolean);
       const headerAlgorithm = (tags.c || 'simple').split('/')[0];
-      const splitAt = ownField.raw.indexOf(':') + 1;
-      const withoutSignature = ownField.raw.slice(0, splitAt) +
-        ownField.raw.slice(splitAt).replace(/(^|;)([ \t\r\n]*b[ \t\r\n]*=)[^;]*/, '$1$2');
       const dataToVerify = signedFields.map(field => this.canonicalizeHeader(field.raw, headerAlgorithm)).join('') +
-        this.canonicalizeHeader(withoutSignature, headerAlgorithm).slice(0, -2);
+        this.canonicalizeHeader(withoutSignatureValue(ownField.raw), headerAlgorithm).slice(0, -2);
       const details = { dataToVerify, signedHeaders: signedFields.map(({ key, instance }) => ({ key, instance })) };
       const result = { valid: false, bodyHash, details };
       const expired = tags.x !== undefined && Number(tags.x) < Date.now() / 1000;
 
       const record = await this.fetchPublicKey(tags.s, tags.d);
       Object.assign(dkim, { publicKey: record.publicKey, dnsRaw: record.rawDns, dnsTags: record.dnsTags, dnsCommand: record.dnsCommand,
-        dnsQuestion: { type: 'TXT', name: record.dnsName || null, records: record.records ?? null, error: record.records ? null : record.error || null } });
+        dnsQuestion: keyQuestion(record) });
       if (record.error) result.keyError = record.error;
       // The current DNS record is useful for inspection even after expiration.
       if (record.error) {
@@ -230,7 +213,7 @@
           : { ...result, status: record.status, error: record.error };
       }
 
-      const check = await this.checkSignature(record, arc ? { ...tags, i: undefined } : tags, signature, wireBytes(dataToVerify, email));
+      const check = await this.checkSignature(record, arc ? { ...tags, i: undefined } : tags, signature, textBytes(dataToVerify, email.wireBytes));
       if (bodyError) {
         const headersVerified = check.status === 'unavailable' ? null : check.valid;
         if (bodyMissing) return { ...result, status: 'unavailable', bodyMissing, error: missingError, key: check.key, headersVerified };
@@ -293,7 +276,7 @@
     }
 
     async verify(email) {
-      const fields = this.dkim.getRawHeaderFields(email.rawHeaders).filter(field => arcKeys.includes(field.key));
+      const fields = email.headerFields.filter(field => arcKeys.includes(field.key));
       if (!fields.length) return { status: 'none', sets: [] };
       const sets = new Map();
       const signatureIndex = new Map();
@@ -320,11 +303,11 @@
       for (let i = 1; i <= count; i++) {
         const set = sets.get(i);
         const value = name => set[name].raw.slice(set[name].raw.indexOf(':') + 1);
-        const sealTags = dns.parseTags(value('arc-seal')).tags;
+        const { tags: sealTags, error: sealError } = dns.parseTags(value('arc-seal'));
         const ams = new DkimParser().parse(value('arc-message-signature'), signatureIndex.get(i));
         const [amsResult, seal] = await Promise.all([
           this.dkim.verify(email, ams, { field: 'arc-message-signature', arc: true }),
-          this.verifySeal(email, sets, i, sealTags)
+          this.verifySeal(email, sets, i, sealTags, sealError)
         ]);
         results.push({
           instance: i, sealer: sealTags.d || null, selector: sealTags.s || null, cv: (sealTags.cv || '').toLowerCase(),
@@ -336,20 +319,18 @@
       return { status: this.chainStatus(results), sets: results };
     }
 
-    // The seal of set i covers sets 1..i: in each, the results, the message signature, then the seal.
-    async verifySeal(email, sets, i, tags) {
-      if (!algorithms[tags.a] || !tags.b || !tags.d || !tags.s || !['none', 'pass', 'fail'].includes((tags.cv || '').toLowerCase())) {
+    // The seal of set i covers sets 1..i: in each, the results, the message signature, then the seal. A server that
+    // found the chain already broken (cv=fail) seals only its own set (RFC 8617 section 5.1.2).
+    async verifySeal(email, sets, i, tags, parseError) {
+      if (parseError || !Object.hasOwn(algorithms, tags.a || '') || !tags.b || !tags.d || !tags.s || !['none', 'pass', 'fail'].includes((tags.cv || '').toLowerCase())) {
         return { valid: false, error: 'Missing or invalid ARC-Seal tag' };
       }
+      if (tags.h !== undefined) return { valid: false, error: 'An ARC-Seal must not have an h= tag' };
       let data = '';
-      for (let k = 1; k <= i; k++) {
+      for (let k = tags.cv.toLowerCase() === 'fail' ? i : 1; k <= i; k++) {
         for (const key of arcKeys) {
-          let raw = sets.get(k)[key].raw;
-          if (k === i && key === 'arc-seal') {
-            const split = raw.indexOf(':') + 1;
-            raw = raw.slice(0, split) + raw.slice(split).replace(/(^|;)([ \t\r\n]*b[ \t\r\n]*=)[^;]*/, '$1$2');
-          }
-          data += this.dkim.canonicalizeHeader(raw, 'relaxed');
+          const { raw } = sets.get(k)[key];
+          data += this.dkim.canonicalizeHeader(k === i && key === 'arc-seal' ? withoutSignatureValue(raw) : raw, 'relaxed');
         }
       }
       data = data.slice(0, -2);
@@ -360,10 +341,12 @@
         return { valid: false, error: 'Invalid ARC-Seal signature' };
       }
       const record = await this.dkim.fetchPublicKey(tags.s, tags.d);
-      // The key lookup and the sealed data, for the step-by-step explanation.
-      const question = { type: 'TXT', name: record.dnsName || null, records: record.records ?? null, error: record.records ? null : record.error || null };
-      if (record.error) return { valid: null, error: record.error, keyName: tags.s + '._domainkey.' + tags.d, question, data };
-      const check = await this.dkim.checkSignature(record, { a: tags.a, d: tags.d }, signature, wireBytes(data, email));
+      const question = keyQuestion(record);
+      if (record.error) {
+        // Only a failed lookup leaves the seal unknown. A missing or revoked key means it can't be genuine.
+        return { valid: record.status === 'temperror' ? null : false, error: record.error, question, data };
+      }
+      const check = await this.dkim.checkSignature(record, { a: tags.a, d: tags.d }, signature, textBytes(data, email.wireBytes));
       return { valid: check.status === 'unavailable' ? null : check.valid, error: check.error || null, key: check.key, question, data };
     }
 
@@ -377,5 +360,5 @@
     }
   }
 
-  return { DkimDTO, DkimParser, DkimValidator, ArcValidator };
+  return { DkimParser, DkimValidator, ArcValidator };
 }));

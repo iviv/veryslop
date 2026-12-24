@@ -1,5 +1,4 @@
 /* Results history: one card per day, a row per attempt */
-.history-page .page-heading { align-items: flex-end; }
 .history-empty { padding: 28px; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted); text-align: center; }
 .history-days { display: grid; gap: 16px; }
 .history-day { overflow: hidden; }
@@ -37,8 +36,8 @@
 .section-title { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
 .section-title small { margin-left: 6px; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .stats-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.stats-filters .segmented { gap: 3px; padding: 3px; border-radius: 11px; }
-.stats-filters .segment { flex: none; min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13px; }
+.stats-filters .segmented, .keys-mode { gap: 3px; padding: 3px; border-radius: 11px; }
+.stats-filters .segment, .keys-mode .segment { flex: none; min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13px; }
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .stat-tile { padding: 14px 18px 16px; }
 .stat-tile-label { font-size: 12.5px; font-weight: 500; color: var(--muted); }
@@ -124,5 +123,3 @@
   --heat-4: color-mix(in srgb, var(--accent) 88%, var(--surface));
 }
 #keys-meta { flex: 1 1 auto; }
-.keys-mode { gap: 3px; padding: 3px; border-radius: 11px; }
-.keys-mode .segment { flex: none; min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13px; }

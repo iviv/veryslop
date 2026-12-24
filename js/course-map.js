@@ -53,7 +53,7 @@ function nextBasics(area) {
 function chooseDrill(id) {
   const drill = drillById.get(id);
   if (!drill) return;
-  settings.focus = drill.area.id;
+  setFocus(drill.area.id);
   settings.drills[drill.area.id] = drill.id;
   settings.view = "course";
   settings.welcomed = true;
@@ -71,7 +71,7 @@ function startCourse(area) {
 
 function closeLibrary() {
   setLibraryOpen(false);
-  typingArea.focus({ preventScroll: true });
+  focusPractice();
 }
 
 function renderProgressCard() {

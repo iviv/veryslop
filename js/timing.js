@@ -116,11 +116,11 @@ function slowestPairOf(gaps) {
 // mark or better, or a sprint's best time. It sets off with your first key and stops whenever the clock does.
 
 // Where personal bests are kept: per course drill, per practice type, and per focus for text.
-function bestKeyFor(target = round) {
+function bestKeyFor() {
   const area = currentArea();
-  if (target.drill) return target.drill.id;
-  if (target.passage) return `text/${area.id}`;
-  if (target.practice) return `practice/${area.id}/${target.practice.type}`;
+  if (round.drill) return round.drill.id;
+  if (round.passage) return `text/${area.id}`;
+  if (round.practice) return `practice/${area.id}/${round.practice.type}`;
   return null;
 }
 

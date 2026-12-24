@@ -3,7 +3,7 @@
 // Block world's llama and alpaca, who never stop arguing about who is who and what the difference is. (It's real: the
 // llama is about twice as big with long banana ears; the alpaca is small and fluffy with short pointy ones. Both spit.)
 // Their standoff, the secret words LLAMA, ALPACA and DRAMA, corner arguments and finger checks. Their pictures are on
-// the cast sheet (make-cast.mjs). Loads after daniel-animals.js (takeJoke's stage) and before daniel-banter.js.
+// the cast sheet (make-cast.mjs). Loads after daniel.js.
 
 // Llama, alpaca, llama, alpaca.
 const takeLlamaArgument = shuffledBag([
@@ -42,8 +42,7 @@ surpriseScenes.llamadrama = () => {
   const toRight = chance(.5);
   const spit = element("div", "surprise-spit");
   spit.style.cssText = `left: calc(50vw + ${toRight ? -gap : gap - 12}px); top: calc(80vh - ${Math.round((toRight ? 19 : 14) * scale)}px); --at: 10s; --dx: ${(toRight ? 1 : -1) * (gap * 2 - 12)}px`;
-  const pop = element("div", "surprise-pop", pick(["PTOOEY!", "SPLAT!", "RUDE!", "DRAMA LLAMA!", "ALPACA PUNCH!"]));
-  pop.style.cssText = "left: 50vw; top: 34vh; --pop-at: 10.35s";
+  const pop = popWord(pick(["PTOOEY!", "SPLAT!", "RUDE!", "DRAMA LLAMA!", "ALPACA PUNCH!"]), "50vw", "34vh", 10.35);
   return [stand("llama", -1), stand("alpaca", 1), spit, pop];
 };
 everydayScenes.push("llamadrama", "llamadrama");

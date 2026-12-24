@@ -39,8 +39,8 @@ const takeDanielTip = shuffledBag([
 const spriteSizes = {"grass":[12,12],"lava":[12,12],"diamondore":[12,12],"goldore":[12,12],"emeraldore":[12,12],"redore":[12,12],"gem":[12,9],"emerald":[8,9],"heart":[9,8],"apple":[10,11],"torch":[8,12],"chest":[12,10],"potion":[10,12],"cake":[12,11],"bread":[12,7],"bucket":[12,9],"bomb":[11,11],"slime":[10,10],"pig":[12,11],"chick":[10,10],"fish":[12,6],"mushroom":[10,10],"flower":[7,9],"star":[9,9],"coin":[8,8],"carrot":[10,11],"cookie":[8,8],"sword":[13,14],"pickaxe":[13,10],"arrow":[16,5],"xp":[5,5],"dragonup":[31,20],"dragondown":[31,20],"rider1":[15,16],"rider2":[15,16],"stonepick":[13,10],"crown":[7,5],"dcoin":[8,8],"zombie1":[16,19],"zombie2":[16,19]};
 Object.assign(spriteSizes, {"dolphin":[26,12],"shades":[12,3],"hat":[5,6],"brick":[12,12],"blockpig1":[25,20],"blockpig2":[25,20],"zwalk1":[18,29],"zwalk2":[18,29],"bwalk1":[15,21],"bwalk2":[15,21],"zfloss1":[21,29],"zfloss2":[21,29],"zfloss3":[21,29],"bfloss1":[17,21],"bfloss2":[17,21],"bfloss3":[17,21],"vwalk1":[16,34],"vwalk2":[16,34],"vdab1":[23,34],"vdab2":[23,34],"wing1":[12,8],"wing2":[12,8]});
 
-// The sheet made by make-cast.mjs has two poses per row, separated by one transparent unit.
-// Keep the same frame ids for walkers, finger checks and drifting doodles.
+// The sheet made by make-cast.mjs has two poses per row, separated by one transparent unit. Where each pose is
+// on it: [x, y, width, height].
 const castSheet = "themes/daniel-cast.webp?v=202612222240";
 const castFrames = {};
 (() => {
@@ -51,21 +51,37 @@ const castFrames = {};
     ["llama", 19, 27], ["alpaca", 18, 22], ["squid", 16, 23]
   ];
   const column = Math.max(...rows.map(([, w]) => w)) + 1;
-  let y = 0, frames = "";
+  let y = 0;
   for (const [name, width, height] of rows) {
-    frames += `<clipPath id="cut-${name}"><rect width="${width}" height="${height}"/></clipPath>`;
     for (let i = 0; i < 2; i++) {
-      const id = `${name}${i + 1}`;
-      spriteSizes[id] = [width, height];
-      castFrames[id] = [i * column, y, width, height];
-      frames += `<g id="p-${id}" clip-path="url(#cut-${name})"><use href="#p-cast" x="${-i * column}" y="${-y}"/></g>`;
+      spriteSizes[`${name}${i + 1}`] = [width, height];
+      castFrames[`${name}${i + 1}`] = [i * column, y, width, height];
     }
     y += height + 1;
   }
   castFrames.sheet = [column * 2, y];
-  document.querySelector(".pixel-doodles defs").insertAdjacentHTML("beforeend",
-    `<image id="p-cast" style="image-rendering: auto" href="${castSheet}" width="${column * 2}" height="${y}"/>${frames}`);
 })();
+
+// Adds a two-frame pixel sprite, `${name}1` and `${name}2`, for walker() and pixelSprite(). Each row is a string
+// with one character per pixel ("." is empty), each character a key of `ink`.
+function addPixelSprite(name, ink, body, legs) {
+  const draw = (rows) => {
+    const runs = {};
+    rows.forEach((row, y) => {
+      for (const { 0: run, index } of row.matchAll(/([^.])\1*/g)) {
+        (runs[run[0]] ??= []).push(`M${index} ${y}h${run.length}v1h-${run.length}z`);
+      }
+    });
+    return Object.entries(runs).map(([key, path]) => `<path fill="${ink[key]}" d="${path.join("")}"/>`).join("");
+  };
+  const defs = document.querySelector(".pixel-doodles defs");
+  const width = Math.max(...[...body, ...legs[0], ...legs[1]].map((row) => row.length));
+  legs.forEach((frame, index) => {
+    const rows = [...body, ...frame];
+    spriteSizes[`${name}${index + 1}`] = [width, rows.length];
+    defs.insertAdjacentHTML("beforeend", `<g id="p-${name}${index + 1}">${draw(rows)}</g>`);
+  });
+}
 
 // One frame of a sprite. Most are a <use> of the vector art in the defs. A pose from the cast sheet gets its
 // own <image> in a nested <svg> that crops it, because a bitmap reached through <use> can be dropped for a
@@ -127,6 +143,11 @@ let lastSurprise = null;
 let surpriseTimer = null;
 let flawlessStreak = 0;
 const chance = (odds) => Math.random() < odds;
+const between = (low, high) => low + Math.random() * (high - low);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const scenesAllowed = () => settings.festive === "pixel" && !reducedMotion.matches;
+// How far the middle of the empty space beside the page is from the edge of the window.
+const sideMargin = () => (innerWidth - Math.min(1176, innerWidth - 64)) / 4;
 
 function pixelSprite(name, scale, frames) {
   const [width, height] = spriteSizes[frames ? `${name}1` : name] ?? spriteSizes[`${name}up`];
@@ -149,6 +170,42 @@ function surpriseRunner(content, { top, dur, delay = 0, leftward = false, bubble
   if (bubble) runner.append(element("span", "surprise-bubble", bubble));
   runner.append(content);
   return runner;
+}
+
+// A line that shows for a while during a scene, over whoever it is added to.
+function timedLine(text, at, dur = 2.4, wrap = 240) {
+  const bubble = element("span", "surprise-bubble wrap surprise-timed", text);
+  bubble.style.cssText = `--say-at: ${at}s; --say-dur: ${dur}s; --wrap: ${wrap}px`;
+  return bubble;
+}
+
+// A walker with their lines, going along the ground.
+function stroller(who, scale, { lines = [], frame = ".32s", dur = 9, delay = 0, leftward = false } = {}) {
+  const body = element("div");
+  body.append(...lines, walker(who, scale, frame));
+  return surpriseRunner(body, { top: `calc(80vh - ${Math.round(spriteSizes[`${who}1`][1] * scale)}px)`, dur, delay, leftward });
+}
+
+// A big comic-book word (BOOM!) that pops up around a point.
+function popWord(text, left, top, at) {
+  const pop = element("div", "surprise-pop", text);
+  pop.style.cssText = `left: ${left}; top: ${top}; --pop-at: ${at}s`;
+  return pop;
+}
+
+// One glowing bit of a burst: it flies off by `dx`, `dy` pixels and fades.
+function spark({ left, top, colour, dx, dy, delay }) {
+  const bit = element("div", "surprise-spark");
+  bit.style.cssText = `left: ${left}; top: ${top}; --c: ${colour}; --dx: ${Math.round(dx)}px; --dy: ${Math.round(dy)}px; --delay: ${delay}s`;
+  return bit;
+}
+
+// Something someone wears or carries, in pixels from their top left corner. `wearer` is a .surprise-props.
+function addProp(wearer, prop, x, y) {
+  prop.classList.add("surprise-prop");
+  prop.style.left = `${x}px`;
+  prop.style.top = `${y}px`;
+  wearer.append(prop);
 }
 
 function fallingLoot(x, delay, dur, drift, name = pick(["coin", "coin", "gem", "emerald", "heart", "star", "xp"]), top = null) {
@@ -210,15 +267,11 @@ function fireworks(count, heart) {
       const [dx, dy] = shape
         ? [16 * Math.sin(angle) ** 3 * 5.5, -(13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)) * 5.5]
         : [Math.cos(angle) * (70 + Math.random() * 30), Math.sin(angle) * (70 + Math.random() * 30)];
-      const spark = element("div", "surprise-spark");
-      spark.style.cssText = `left: ${x}vw; top: calc(100vh - 20px - ${rise}px); --c: ${shape ? "#ff5a7a" : colour}; --dx: ${Math.round(dx)}px; --dy: ${Math.round(dy)}px; --delay: ${launch + climb}s`;
-      parts.push(spark);
+      parts.push(spark({ left: `${x}vw`, top: `calc(100vh - 20px - ${rise}px)`, colour: shape ? "#ff5a7a" : colour, dx, dy, delay: launch + climb }));
     }
   }
   return parts;
 }
-
-const between = (low, high) => low + Math.random() * (high - low);
 
 // A sprite that loops through four frames in the given order (a frame may repeat), `step` seconds each.
 function loopSprite(base, order, scale, step) {
@@ -279,7 +332,7 @@ function castWalker(base, scale, frame) {
 
 function drawCast(sprite) {
   const { canvas, base, width, height, pad, unit, hold, motion, clock } = sprite;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = reducedMotion.matches;
   const pose = still ? 1 : Math.floor(clock / hold) % 2 + 1;
   // Rise and settle once per pose: highest halfway through the step, back on the ground as the feet swap.
   let lift = still ? 0 : (motion.step ?? 0) * Math.sin(Math.PI * ((clock / hold) % 1));
@@ -307,6 +360,8 @@ function tickCast(now) {
     sprite.clock += dt * (sprite.canvas.closest(".pixel-surprise") ? sceneSpeed : 1);
     drawCast(sprite);
   }
+  // Nothing moves with reduced motion, so one drawing is enough.
+  if (reducedMotion.matches && castImage.complete) castSprites.clear();
   castLoop = castSprites.size ? requestAnimationFrame(tickCast) : null;
   if (!castLoop) castLast = null;
 }
@@ -323,12 +378,7 @@ const walker = (base, scale, frame = ".32s") => {
 function blockPig(scale, { walk = true, shades = false, hat = false, wings = false, rider = false } = {}) {
   const wrap = element("div", "surprise-props");
   wrap.append(walk ? walker("blockpig", scale) : pixelSprite("blockpig1", scale));
-  const prop = (sprite, x, y) => {
-    sprite.classList.add("surprise-prop");
-    sprite.style.left = `${x * scale}px`;
-    sprite.style.top = `${y * scale}px`;
-    wrap.append(sprite);
-  };
+  const prop = (sprite, x, y) => addProp(wrap, sprite, x * scale, y * scale);
   if (shades) prop(pixelSprite("shades", scale), 0, 7);
   if (hat) prop(pixelSprite("hat", scale), 3.5, -2);
   if (wings) prop(walker("wing", scale, ".3s"), 11, -6);
@@ -354,11 +404,10 @@ function dolphinLeap({ x, span, height, at = 0, leap = 2.6, line = null, scale =
   upDown.append(tilt);
   sideways.append(upDown);
   const middle = 13 * scale;
-  const splash = (left, delay) => Array.from({ length: 9 }, () => {
-    const drop = element("div", "surprise-spark");
-    drop.style.cssText = `left: ${Math.round(left)}px; top: calc(100% - 12px); --c: ${pick(["#5ff0e6", "#ffffff", "#8fd3ff"])}; --dx: ${Math.round(between(-50, 50))}px; --dy: ${-Math.round(between(70, 150))}px; --delay: ${delay}s`;
-    return drop;
-  });
+  const splash = (left, delay) => Array.from({ length: 9 }, () => spark({
+    left: `${Math.round(left)}px`, top: "calc(100% - 12px)", colour: pick(["#5ff0e6", "#ffffff", "#8fd3ff"]),
+    dx: between(-50, 50), dy: -between(70, 150), delay
+  }));
   return [sideways, ...splash(x + middle, at + .1), ...splash(x + span + middle, at + leap - .15)];
 }
 
@@ -386,13 +435,11 @@ function wallBreak(crowd = ["baby", "baby"]) {
   zombie.append(after, facingRight(walker("zwalk", scale, ".34s")));
   const knock = element("div", "surprise-say surprise-timed", pick(["KNOCK KNOCK!", "ANYBODY HOME?", "LITTLE PIG, LET ME IN!"]));
   knock.style.cssText = `left: ${wallX - zombieWidth / 2}px; top: ${floor - zombieHeight - 46}px; translate: -50% 0; --say-at: ${dur * .3}s; --say-dur: ${dur * .16}s`;
-  const boom = element("div", "surprise-pop", pick(["BOOM!", "CRASH!", "KA-POW!", "SMASH!"]));
-  boom.style.cssText = `left: ${wallX + size}px; top: ${floor - rows * size - 30}px; --pop-at: ${breakAt}s`;
-  const dust = Array.from({ length: 14 }, () => {
-    const puff = element("div", "surprise-spark");
-    puff.style.cssText = `left: ${wallX + size}px; top: ${floor - Math.round(between(20, rows * size))}px; --c: ${pick(["#b0a89a", "#d8c3a5", "#8a8a8a"])}; --dx: ${Math.round(between(-120, 160))}px; --dy: ${-Math.round(between(40, 140))}px; --delay: ${breakAt}s`;
-    return puff;
-  });
+  const boom = popWord(pick(["BOOM!", "CRASH!", "KA-POW!", "SMASH!"]), `${wallX + size}px`, `${floor - rows * size - 30}px`, breakAt);
+  const dust = Array.from({ length: 14 }, () => spark({
+    left: `${wallX + size}px`, top: `${floor - Math.round(between(20, rows * size))}px`, colour: pick(["#b0a89a", "#d8c3a5", "#8a8a8a"]),
+    dx: between(-120, 160), dy: -between(40, 140), delay: breakAt
+  }));
   const followers = crowd.map((kind, index) => {
     const [content, height] = {
       baby: () => [walker("bwalk", 3.4, ".24s"), 21 * 3.4],
@@ -497,7 +544,7 @@ const surpriseScenes = {
     bubble: index === 0 ? pick(["GIDDY-UP, PIGGY!", "BABY ZOMBIE EXPRESS!", "YEEHAW!", "NO BRAKES!", "ARE WE THE BUS?"]) : null
   })),
 
-  // A zombie flees from a tiny chick. Sometimes the chick wears a crown; sometimes the zombie drops a carrot. Sometimes the chick wears a crown; sometimes the zombie drops a carrot.
+  // A zombie flees from a tiny chick. Sometimes the chick wears a crown; sometimes the zombie drops a carrot.
   zombie: () => {
     const zombie = pixelSprite("zombie", 4, ["zombie1", "zombie2"]);
     zombie.style.setProperty("--frame", ".3s");
@@ -600,6 +647,14 @@ function playSlowly(...nodes) {
   }
 }
 
+// Empties the stage when a scene is over, but leaves anyone in the corner: they duck away by themselves.
+function clearStageAfter(milliseconds) {
+  clearTimeout(surpriseTimer);
+  surpriseTimer = setTimeout(() => {
+    get("pixel-surprise").querySelectorAll(":scope > :not(.surprise-peek)").forEach((node) => node.remove());
+  }, milliseconds);
+}
+
 // Someone pops up in the bottom-right corner, says one line and ducks away. A `reply` ([who, line]) pops up after that.
 function cornerPeek(who, line, reply = null) {
   const stage = get("pixel-surprise");
@@ -609,20 +664,23 @@ function cornerPeek(who, line, reply = null) {
   peek.addEventListener("animationend", (event) => {
     if (event.target !== peek) return;
     peek.remove();
-    if (reply && peeksAllowed()) cornerPeek(...reply);
+    if (reply && scenesAllowed()) cornerPeek(...reply);
   });
   stage.append(peek);
   playSlowly(peek);
 }
 
 // Now and then after a typo, somebody turns up to say it happens to them too, or to make an empty threat.
-// After a finish with typos, somebody says it went fine. daniel-banter.js adds most of the lines.
+// After a finish with typos, somebody says it went fine. The other files add most of the lines.
 const typoVisitors = typoLines.map((line) => ["dolphin", line]);
 const finishCheers = [];
+function addBanter(who, afterTypo, afterFinish) {
+  afterTypo.forEach((line) => typoVisitors.push([who, line]));
+  afterFinish.forEach((line) => finishCheers.push([who, line]));
+}
 let typoVisitAt = -Infinity;
-const peeksAllowed = () => settings.festive === "pixel" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 function typoVisit() {
-  if (!peeksAllowed() || performance.now() - typoVisitAt < 25000 || !chance(.25)) return;
+  if (!scenesAllowed() || performance.now() - typoVisitAt < 25000 || !chance(.25)) return;
   typoVisitAt = performance.now();
   cornerPeek(...pick(typoVisitors));
 }
@@ -630,8 +688,8 @@ function typoVisit() {
 // Every so often a dolphin leaps out of a lava pool beside the page and says something silly.
 // It only happens when the side margins are wide enough to show it.
 function ambientDolphin() {
-  if (settings.festive !== "pixel" || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const margin = (innerWidth - Math.min(1176, innerWidth - 64)) / 4;
+  if (!scenesAllowed() || document.hidden) return;
+  const margin = sideMargin();
   if (margin < 60) return;
   const scale = 2.5, span = 50, onRight = chance(.5);
   const center = onRight ? innerWidth - margin : margin;
@@ -651,7 +709,7 @@ function ambientDolphin() {
 })();
 
 function pixelSurprise(name, cheer) {
-  if (settings.festive !== "pixel" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!scenesAllowed()) return;
   const milestone = flawlessStreak > 0 && flawlessStreak % 5 === 0;
   const choice = name ?? (milestone || chance(.1) ? pick(rareScenes) : pick(everydayScenes.filter((option) => option !== lastSurprise)));
   lastSurprise = choice;
@@ -661,8 +719,7 @@ function pixelSurprise(name, cheer) {
   const stage = get("pixel-surprise");
   stage.replaceChildren(element("div", "surprise-toast", text), ...surpriseScenes[choice]());
   playSlowly(stage);
-  clearTimeout(surpriseTimer);
-  surpriseTimer = setTimeout(() => stage.replaceChildren(), 12000 / sceneSpeed);
+  clearStageAfter(12000 / sceneSpeed);
 }
 
 // ---- Slot machine keys ------------------------------------------------------------------------
@@ -731,7 +788,7 @@ function rollSlotsBack(run, quick = false) {
 }
 
 function spinSlotKeys(jackpot = false) {
-  if (settings.festive !== "pixel" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!scenesAllowed()) return;
   if (keyboardFigure.hidden || keyboard.getClientRects().length === 0) return;
   clearSlots();
   const row = pick(slotRows);
@@ -776,7 +833,7 @@ function noteFinish(flawless) {
   dismissFingerCheck();
   flawlessStreak = flawless ? flawlessStreak + 1 : 0;
   if (!flawless) {
-    if (peeksAllowed() && finishCheers.length) cornerPeek(...pick(finishCheers));
+    if (scenesAllowed()) cornerPeek(...pick(finishCheers));
     return;
   }
   pixelSurprise();
@@ -787,25 +844,38 @@ function noteFinish(flawless) {
 const secretWord = "daniel";
 let secretTyped = "";
 
+// The character this key press types, in lowercase; null for shortcuts, held keys and text fields.
+function typedCharacter(event) {
+  if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return null;
+  if (event.target.closest("input, select, textarea, [contenteditable]")) return null;
+  return event.key.toLowerCase();
+}
+
+// The letters of a secret word were typed into the exercise; starts it over so they don't count as typos.
+// With the course map or the history open they went nowhere, and the exercise behind it stays as it was.
+function restartAfterSecret() {
+  if (libraryOpen || historyOpen || round.endedAt !== null || round.position + round.mistakes === 0) return false;
+  startRound(false);
+  return true;
+}
+
 function noteSecretKey(event) {
-  if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-  if (event.target.closest("input, select, textarea, [contenteditable]")) return;
-  secretTyped = (secretTyped + event.key.toLowerCase()).slice(-secretWord.length);
+  const character = typedCharacter(event);
+  if (character === null) return;
+  secretTyped = (secretTyped + character).slice(-secretWord.length);
   if (secretTyped !== secretWord) return;
   secretTyped = "";
   event.preventDefault();
   settings.festive = settings.festive === "pixel" ? null : "pixel";
   saveSettings();
   applyFestiveTheme();
-  // The letters of the word were typed into the exercise; start it over so they don't count as typos.
-  if (round.endedAt === null && round.position + round.mistakes > 0) startRound(false);
-  else showFingerCheck(round.endedAt === null && welcomePanel.hidden);
+  if (!restartAfterSecret()) showFingerCheck(round.endedAt === null && welcomePanel.hidden && !libraryOpen && !historyOpen);
   if (settings.festive === "pixel") setTimeout(() => pixelSurprise(pick(["zombie", "wallbreak", "dance"]), "HI DANIEL!"), 150);
 }
 
 // More secret words for block world only. If the exercise was asking for
-// exactly those letters, it was just typing and nothing happens; otherwise the exercise starts over so
-// the letters don't count as typos.
+// exactly those letters, it was just typing and nothing happens; otherwise the exercise starts over.
+// Each word has [scenes to pick from, banner], or a function to call.
 const funWords = {
   oink: [["flyingpigs", "pigdisco", "pigtower", "pigriders", "pigrain"], "OINK OINK!"],
   zombie: [["wallbreak"], "BRAAAINS!"],
@@ -820,17 +890,17 @@ let funTyped = "";
 
 function noteFunWord(event) {
   if (settings.festive !== "pixel" || event.defaultPrevented) return;
-  if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-  if (event.target.closest("input, select, textarea, [contenteditable]")) return;
-  funTyped = (funTyped + event.key.toLowerCase()).slice(-8);
+  const character = typedCharacter(event);
+  if (character === null) return;
+  // As long as the longest word. It isn't emptied after a match, so SLINGSHOT still counts after SLING.
+  funTyped = (funTyped + character).slice(-9);
   const word = Object.keys(funWords).find((candidate) => funTyped.endsWith(candidate));
   if (!word) return;
-  funTyped = "";
   const inRound = resultBanner.hidden && round.endedAt === null;
   if (inRound && round.pending.length === 0
     && round.characters.slice(round.position - word.length + 1, round.position + 1).toLowerCase() === word) return;
   event.preventDefault();
-  if (round.endedAt === null && round.position + round.mistakes > 0) startRound(false);
+  restartAfterSecret();
   const action = funWords[word];
   if (typeof action === "function") return action();
   const [scenes, cheer] = action;
@@ -845,10 +915,8 @@ let cheatTyped = "";
 let cheatMode = false;
 
 function pixelToast(text) {
-  const stage = get("pixel-surprise");
-  stage.replaceChildren(element("div", "surprise-toast", text));
-  clearTimeout(surpriseTimer);
-  surpriseTimer = setTimeout(() => stage.replaceChildren(), 5000);
+  get("pixel-surprise").replaceChildren(element("div", "surprise-toast", text));
+  clearStageAfter(5000);
 }
 
 function cheatWin() {
@@ -865,20 +933,18 @@ function cheatWin() {
 
 function noteCheatKey(event) {
   if (settings.festive !== "pixel" || event.defaultPrevented) return;
-  if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-  if (event.target.closest("input, select, textarea, [contenteditable]")) return;
+  const character = typedCharacter(event);
+  if (character === null) return;
   // A backtick the exercise is asking for is just typing, not part of the code.
   const expected = resultBanner.hidden && round.endedAt === null ? round.characters[round.position] : null;
-  const key = event.key === "`" && expected === "`" ? "·" : event.key.toLowerCase();
-  cheatTyped = (cheatTyped + key).slice(-cheatToggle.length);
+  cheatTyped = (cheatTyped + (character === "`" && expected === "`" ? "·" : character)).slice(-cheatToggle.length);
   if (cheatTyped === cheatToggle) {
     cheatTyped = "";
     event.preventDefault();
     cheatMode = !cheatMode;
     if (cheatMode) document.documentElement.dataset.cheats = "on";
     else delete document.documentElement.dataset.cheats;
-    // The backticks went into the exercise as typos; start it over.
-    if (round.endedAt === null && round.position + round.mistakes > 0) startRound(false);
+    restartAfterSecret();
     pixelToast(cheatMode ? "CHEATS ON" : "CHEATS OFF");
     return;
   }
@@ -1000,12 +1066,16 @@ function takeFingerWarning() {
   return warning;
 }
 
+// Empties the corner too: a walker (castWalker) keeps being redrawn for as long as it's on the page.
+function hideFingerCheck() {
+  fingerCheckBox.hidden = true;
+  fingerCheckBox.classList.remove("leaving");
+  fingerCheckBox.replaceChildren();
+}
+
 // Called as each exercise starts; `show` is false while the welcome choice is up.
 function showFingerCheck(show = true) {
-  if (!show || settings.festive !== "pixel") {
-    fingerCheckBox.hidden = true;
-    return;
-  }
+  if (!show || settings.festive !== "pixel") return hideFingerCheck();
   const { who, line } = takeFingerWarning();
   const say = element("div", "finger-check-say");
   say.append(element("strong", "finger-check-title", "FINGER CHECK!"), element("span", "", line));
@@ -1022,16 +1092,24 @@ function showFingerCheck(show = true) {
 // The first key of the exercise (or leaving it) sends whoever it was back down.
 function dismissFingerCheck() {
   if (fingerCheckBox.hidden || fingerCheckBox.classList.contains("leaving")) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) fingerCheckBox.hidden = true;
+  if (reducedMotion.matches) hideFingerCheck();
   else fingerCheckBox.classList.add("leaving");
 }
 fingerCheckBox.addEventListener("animationend", (event) => {
-  if (event.animationName !== "finger-check-out") return;
-  fingerCheckBox.hidden = true;
-  fingerCheckBox.classList.remove("leaving");
+  if (event.animationName === "finger-check-out") hideFingerCheck();
 });
 // The course map and history pages cover the exercise, so the finger check goes too.
 const coverWatch = new MutationObserver(() => {
   if (!library.hidden || !get("history").hidden) dismissFingerCheck();
 });
 for (const page of [library, get("history")]) coverWatch.observe(page, { attributes: true, attributeFilter: ["hidden"] });
+
+// ---- Leaving block world -------------------------------------------------------------------------
+// Turning the theme off, or switching to a holiday theme, stops whatever is still playing.
+new MutationObserver(() => {
+  if (settings.festive === "pixel") return;
+  clearTimeout(surpriseTimer);
+  get("pixel-surprise").replaceChildren();
+  clearSlots();
+  hideFingerCheck();
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-festive"] });

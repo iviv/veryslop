@@ -1,20 +1,12 @@
 "use strict";
 
 // Block world's wolves, a fan cameo: very cute, very good dogs. A wolf and her pups, the secret words WOLF and PUPPY,
-// and their lines. Loads after daniel.js and before daniel-banter.js.
+// and their lines. Loads after daniel.js.
 
 // A wolf trots by with her pups, and hearts fall everywhere.
 surpriseScenes.wolfpups = () => {
-  const trot = (scale, delay, line, at, frame) => {
-    const dog = element("div");
-    if (line) {
-      const bubble = element("span", "surprise-bubble wrap surprise-timed", line);
-      bubble.style.cssText = `--say-at: ${at}s; --say-dur: 2.3s; --wrap: 220px`;
-      dog.append(bubble);
-    }
-    dog.append(walker("wolf", scale, frame));
-    return surpriseRunner(dog, { top: `calc(80vh - ${Math.round(spriteSizes.wolf1[1] * scale)}px)`, dur: 8.5, delay });
-  };
+  const trot = (scale, delay, line, at, frame) =>
+    stroller("wolf", scale, { dur: 8.5, delay, frame, lines: line ? [timedLine(line, at, 2.3, 220)] : [] });
   return [
     trot(4, 0, pick(["WHO'S A GOOD TYPIST? YOU ARE!", "AWOOO! THAT WAS PAW-SOME!", "PERFECT RUN! TAIL WAGS FOR EVERYONE!"]), .7, ".3s"),
     trot(2.2, 1, pick(["WAIT UP, MOM!", "ME TOO! ME TOO!", "IS IT SNACK TIME?"]), 2.9, ".18s"),
@@ -36,11 +28,10 @@ fingerWarnings.push(
   { who: "wolf", keys: "w", line: "W is for WOLF, and for your LEFT RING finger. Wrong finger? Sad puppy eyes. You can't resist them." },
   { who: "wolf", keys: ";", line: "The semicolon is the right pinky's key. It looks like two little paw prints. That's why it's my favourite." }
 );
-const wolfBanter = [
+addBanter("wolf", [
   "AWOO? IT'S OK! *WAGS TAIL*", "I CHASE MY TAIL AND MISS. SAME.", "BOOP! TRY AGAIN!",
   "I'LL BURY THAT TYPO FOR YOU", "*HEAD TILT* WHAT'S A TYPO?", "PUPPY EYES ON. YOU GOT THIS."
-];
-const wolfCheers = [
+], [
   "GOOD HUMAN! BEST HUMAN!", "AWOOO! THAT'S A HAPPY HOWL!", "TAIL WAGGING AT MAX SPEED",
   "CAN WE PLAY FETCH NOW?", "YOU EARNED ALL THE BELLY RUBS", "I'M SO PROUD I DID A ZOOMIE"
-];
+]);

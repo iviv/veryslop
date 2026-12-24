@@ -113,7 +113,6 @@
 :root[data-festive="pixel"] .button:not(.primary):not(.ghost) { box-shadow: inset 0 -3px 0 rgb(0 0 0 / 12%); }
 :root[data-festive="pixel"] .button.primary { box-shadow: inset 0 -4px 0 var(--accent-shadow); }
 :root[data-festive="pixel"] :is(.festive-lights, .festive-bokeh) { display: none; }
-.pixel-icon { width: 26px; height: 20px; flex: none; }
 
 /* The top bar is a grass block: green gradient, a little texture, and grass dripping over a dirt edge */
 :root[data-festive="pixel"] .topbar { position: relative; border-bottom: 0; background: var(--grass-texture) 0 0 / 32px 32px, linear-gradient(var(--grass-top), var(--grass-bottom)); }
@@ -149,7 +148,7 @@
 :root[data-festive="pixel"] .focus-option:is(:hover, :focus) { background: #b0b0b0; }
 :root[data-festive="pixel"] .focus-option[aria-selected="true"] { background: #4f9a2c; }
 :root[data-festive="pixel"] .focus-option[aria-selected="true"] :is(.focus-option-name, .focus-option-meta, .icon) { color: #fff; }
-:root[data-festive="pixel"][data-layout="focus"] .sidebar.open { top: 84px; max-height: calc(100vh - 100px); }
+:root[data-festive="pixel"] { --popover-top: calc(var(--topbar-h, 64px) + 20px); } /* below the dripping grass */
 :root[data-festive="pixel"][data-layout="dock"] :is(.prompt.prose, .prompt.long, .prompt.code) { max-height: max(5.5rem, calc(100vh - var(--dock-h, 380px) - 307px)); }
 
 /* Keep headings and keyboard hints legible over the detailed backgrounds. */
@@ -163,8 +162,6 @@
 /* Scene: a wallpaper that changes every few minutes, the ground, and a lava
    pool with a stone rim in each side margin. The doodles drift in front of it all (daniel-drift.js). */
 :root[data-festive="pixel"] .festive-scene[data-scene="pixel"] { display: block; }
-.pixel-doodles { image-rendering: pixelated; }
-.pixel-sign-text { font: 400 16px var(--pixel-font); fill: #3d2a14; letter-spacing: .04em; }
 /* Two wallpaper layers: the shown one, and the next one fading in over it. Pixel art drawn small and scaled up whole. */
 .pixel-wall { position: absolute; inset: 0; background: var(--wall) 50% 100% / cover no-repeat; image-rendering: pixelated; opacity: 0; transition: opacity 4s ease-in-out; }
 /* Center the main subjects in the exposed margins. Most are 10% in from the edges.
@@ -219,7 +216,6 @@
   .pixel-wall.quick { transition-duration: .35s; }
   :root[data-festive="pixel"] .festive-item.pixel { animation-timing-function: steps(360); }
   :root[data-festive="pixel"] .festive-item.pixel.arrow { animation-name: pixel-arrow; animation-timing-function: linear; }
-  .pixel-flip { transform-box: fill-box; transform-origin: center; animation: pixel-flip 1.6s steps(4) infinite; }
   .pixel-pool { animation: pixel-shimmer 3.6s steps(6) infinite, pixel-glow 4s steps(8) infinite alternate; }
   .pixel-bubble { animation: pixel-bubble var(--dur) steps(12) var(--delay) infinite; }
   .frame-a { animation: pixel-frame .9s step-end infinite; }
@@ -240,6 +236,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pixel-wall { transition: none; }
   .frame-b { display: none; }
+  .surprise-toast { animation: none; }
   .pixel-dragon.cross, .pixel-rare, .festive-item.pixel.arrow, .pixel-flypig, .pixel-patrol { display: none !important; }
 }
 /* Surprises after a typo-free finish in block world. They play over the page and never take clicks or keys. */
@@ -308,7 +305,6 @@
   100% { transform: translateY(0); opacity: 0; }
 }
 @keyframes pixel-frame { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 0; } }
-@keyframes pixel-flip { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.2); } }
 @keyframes pixel-hover { from { transform: translateY(0); } to { transform: translateY(-18px); } }
 @keyframes pixel-cross {
   0% { transform: translate(-30vw, 0); }
@@ -336,7 +332,7 @@
 }
 
 /* Daniel mode extras: walls to smash, pigs, dolphins, dancers */
-.pixel-surprise .surprise-set { inset: 0; animation: surprise-set var(--set-dur, 9.5s) linear both; }
+.pixel-surprise .surprise-set { inset: 0; animation: surprise-set 9.5s linear both; }
 .surprise-set > * { position: absolute; }
 .surprise-flip { transform: scaleX(-1); }
 .surprise-props { position: relative; }

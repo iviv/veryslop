@@ -1,7 +1,9 @@
 /* Top bar */
 .topbar { background: var(--topbar); border-bottom: 1px solid var(--line); }
-.topbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-block: 10px; }
-.brand { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.topbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 10px; }
+/* The brand's content is narrower than its 150px basis, which keeps the bar on one row in layout C, the one with
+   the most buttons. Once the row fits, the brand grows to fill it. */
+.brand { flex: 1 1 150px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
 .brand-mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 700 14px var(--mono); box-shadow: inset 0 -3px 0 var(--accent-shadow); }
 .topbar-actions { flex: 1 1 180px; display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -43,9 +45,9 @@
 .passage-lengths .segment { min-height: 52px; }
 
 /* Layout */
-main.shell { padding-block: 32px 56px; }
+main.shell { padding-block: 20px 32px; }
 .workspace { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px; }
-.main-column { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.main-column { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .sidebar { flex: 1 1 300px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); align-items: start; gap: 16px; }
 
 .page-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }

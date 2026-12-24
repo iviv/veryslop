@@ -4,6 +4,17 @@
 
 let focusMenuOpen = false;
 
+for (const area of focusAreas) {
+  const option = element("li", "focus-option");
+  option.id = `focus-option-${area.id}`;
+  option.setAttribute("role", "option");
+  option.tabIndex = -1;
+  option.dataset.focus = area.id;
+  option.append(element("span", "focus-option-name", area.name), icon("check"), element("span", "focus-option-meta"));
+  option.addEventListener("click", () => chooseFocus(area.id));
+  focusList.append(option);
+}
+
 function renderFocusMenu() {
   for (const option of focusList.children) {
     const area = areaById.get(option.dataset.focus);
@@ -27,22 +38,14 @@ function setFocusMenuOpen(open) {
 
 function chooseFocus(id) {
   setFocusMenuOpen(false);
+  if (id === settings.focus && settings.welcomed) {
+    focusPractice();
+    return;
+  }
   // Picking a focus also answers the first-run choice.
-  if (!settings.welcomed) {
-    settings.welcomed = true;
-    settings.focus = id;
-    saveSettings();
-    startRound();
-    return;
-  }
-  if (id === settings.focus) {
-    typingArea.focus({ preventScroll: true });
-    return;
-  }
-  settings.focus = id;
+  settings.welcomed = true;
+  setFocus(id);
   saveSettings();
-  currentPassage = null;
-  currentPractice = null;
   startRound();
 }
 
@@ -58,7 +61,7 @@ function renderResetModes() {
       updateTypoHelp();
       // Custom needs a number next, so its field gets the cursor.
       if (mode.id === "custom") typoLimitUp.focus({ preventScroll: true });
-      else typingArea.focus({ preventScroll: true });
+      else focusPractice();
     });
     return chip;
   }));
@@ -82,7 +85,7 @@ function activeProfile() {
 const profileInitial = (name) => ([...name.trim()][0] ?? "?").toLocaleUpperCase();
 
 function relativeDay(time) {
-  const days = Math.round((startOfDay(Date.now()) - startOfDay(time)) / dayMs);
+  const days = daysAgo(time);
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
   return days < 30 ? `${days} days ago` : `on ${shortDate(time)}`;

@@ -10,11 +10,12 @@
 .overall-progress .field-row { font-size: 13.5px; }
 .overall-progress .field-row > span:first-child { color: var(--ink-2); font-weight: 600; }
 .overall-progress .mono { font-size: 12.5px; color: var(--muted); }
-.library-section { padding: 20px 24px 24px; border-radius: 18px; }
+.library-section { padding: 16px 24px; border-radius: 18px; }
+.library-section:has(.drill-grid:not([hidden])) { padding-bottom: 24px; }
 .library-section-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
 .library-section h2 { display: flex; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
 .library-section h2 .range { font: 500 12.5px var(--mono); color: var(--muted-2); }
-.library-section-description { margin-top: 2px; font-size: 14px; color: var(--muted); }
+.library-section-description { margin: 2px 0 0 24px; font-size: 14px; color: var(--muted); }
 .section-meter { display: flex; align-items: center; gap: 10px; min-width: 180px; }
 .section-meter .bar { flex: 1; height: 6px; margin: 0; }
 .drill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin-top: 16px; }
@@ -36,15 +37,12 @@
 .map-heading:first-child { margin-top: 0; }
 .map-title { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
 .map-description { margin-top: 2px; font-size: 14px; color: var(--muted); }
-.library-section { padding: 16px 24px; }
-.library-section:has(.drill-grid:not([hidden])) { padding-bottom: 24px; }
 .library-section-intro { min-width: 0; }
 .library-section-side { display: flex; align-items: center; gap: 16px; }
 .group-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
 .group-toggle:hover { color: var(--accent-ink); }
 .group-toggle .icon { width: 16px; height: 16px; color: var(--muted); stroke-width: 2.2; transition: transform .15s; }
 .group-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
-.library-section-description { margin-left: 24px; }
 .button.small { min-height: 34px; padding: 0 14px; font-size: 13.5px; }
 .library-section.complete .button.small { color: var(--muted); }
 .drill-tile.checkpoint { border-style: dashed; }

@@ -2,7 +2,7 @@
 
 // Block world's pig slingshot: for once the pig gets launched. It sits in a wooden sling, gets pulled back, flies in an
 // arc and smashes a three-floor block house full of smug little birds, which flap off complaining. The pig lands in the
-// rubble and pretends it meant to do that. The secret word SLING plays it. Loads after daniel-ender.js (addPixelSprite).
+// rubble and pretends it meant to do that. The secret words SLING and SLINGSHOT play it. Loads after daniel.js.
 
 addPixelSprite("bird", { k: "#1e1e1e", b: "#4a9be8", B: "#2f6fb4", w: "#f4f4f4", o: "#ff9a2a", e: "#1e1e1e" }, [], [
   ["...kkkk.kk", "..kbbbbkbk", ".kbebbbbbk", "okbbbbbbk.", "oowwwbbbk.", ".kwwwwbk..", "..kkkkk...", "...k.k...."],
@@ -56,10 +56,8 @@ surpriseScenes.pigsling = () => {
   const arc = element("div", "sling-arc"), drop = element("div", "sling-drop"), pull = element("div", "sling-pull");
   const spin = element("div", "sling-spin");
   spin.append(blockPig(pigScale, { walk: false, shades: chance(.5) }));
-  const before = element("span", "surprise-bubble wrap surprise-timed", pick(slingBefore));
-  before.style.cssText = `--say-at: .3s; --say-dur: 1.7s; --wrap: 200px`;
-  const after = element("span", "surprise-bubble wrap surprise-timed", pick(slingAfter));
-  after.style.cssText = `--say-at: ${hit + 1.6}s; --say-dur: 3.6s; --wrap: 200px`;
+  const before = timedLine(pick(slingBefore), .3, 1.7, 200);
+  const after = timedLine(pick(slingAfter), hit + 1.6, 3.6, 200);
   spin.prepend(before);
   // The yell rides along with the pig but doesn't spin with it.
   const yell = element("span", "surprise-bubble surprise-timed", pick(slingYells));
@@ -84,33 +82,23 @@ surpriseScenes.pigsling = () => {
     block.append(pixelSprite(`${kind}1` in spriteSizes ? `${kind}1` : kind, scale));
     return block;
   });
-  const smug = slingSmug, upset = slingUpset.slice();
-  const birdSpots = [[1, 0], [1, 3], [1, 7]];
-  const birds = birdSpots.map(([col, row], index) => {
+  // The middle bird is smug before the pig hits; the other two are upset after.
+  const upset = slingUpset.slice();
+  const birds = [[1, 0], [1, 3], [1, 7]].map(([col, row], index) => {
     const bird = element("div", "sling-bird");
     const fx = Math.round(between(-80, 260)), fy = -Math.round(between(innerHeight * .5, innerHeight * .8));
     bird.style.cssText = `left: ${towerX + col * cell + 7}px; top: ${floor - row * cell - 8 * 3.2}px; --flee-at: ${(hit + .1 + index * .12).toFixed(2)}s; --fx: ${fx}px; --fy: ${fy}px`;
-    if (index === 1) {
-      const line = element("span", "surprise-bubble wrap surprise-timed", pick(smug));
-      line.style.cssText = `--say-at: 1s; --say-dur: 2s; --wrap: 190px`;
-      bird.append(line);
-    }
-    if (index !== 1) {
-      const line = element("span", "surprise-bubble wrap surprise-timed", upset.splice(Math.floor(Math.random() * upset.length), 1)[0]);
-      line.style.cssText = `--say-at: ${(hit + .5 + index * .4).toFixed(2)}s; --say-dur: 2s; --wrap: 170px`;
-      bird.append(line);
-    }
-    bird.append(walker("bird", 3.2, index === 1 ? ".22s" : ".3s"));
+    const line = index === 1
+      ? timedLine(pick(slingSmug), 1, 2, 190)
+      : timedLine(upset.splice(Math.floor(Math.random() * upset.length), 1)[0], (hit + .5 + index * .4).toFixed(2), 2, 170);
+    bird.append(line, walker("bird", 3.2, index === 1 ? ".22s" : ".3s"));
     return bird;
   });
-  const boom = element("div", "surprise-pop", pick(["HAM-PACT!", "OINK-POW!", "CRASH!", "BOOM!"]));
-  boom.style.cssText = `left: ${towerX + cell * 1.5}px; top: ${floor - cell * 5}px; --pop-at: ${hit}s`;
-  const dust = Array.from({ length: 18 }, () => {
-    const puff = element("div", "surprise-spark");
-    puff.style.cssText = `left: ${towerX + Math.round(between(0, cell * 3))}px; top: ${floor - Math.round(between(10, cell * 6))}px; ` +
-      `--c: ${pick(["#b0a89a", "#d8c3a5", "#bfe8f5", "#c99a5b", "#ffffff"])}; --dx: ${Math.round(between(-140, 200))}px; --dy: ${-Math.round(between(40, 160))}px; --delay: ${hit}s`;
-    return puff;
-  });
+  const boom = popWord(pick(["HAM-PACT!", "OINK-POW!", "CRASH!", "BOOM!"]), `${towerX + cell * 1.5}px`, `${floor - cell * 5}px`, hit);
+  const dust = Array.from({ length: 18 }, () => spark({
+    left: `${towerX + Math.round(between(0, cell * 3))}px`, top: `${floor - Math.round(between(10, cell * 6))}px`,
+    colour: pick(["#b0a89a", "#d8c3a5", "#bfe8f5", "#c99a5b", "#ffffff"]), dx: between(-140, 200), dy: -between(40, 160), delay: hit
+  }));
   const feathers = Array.from({ length: 8 }, (_, index) => fallingLoot(`${towerX + 10 + index * 16}px`, hit + .3 + index * .1, 3.4, Math.round(between(-60, 60)), "star", `${floor - cell * 6}px`));
   return [sling, ...blocks, ...birds, fly, boom, ...dust, ...feathers];
 };

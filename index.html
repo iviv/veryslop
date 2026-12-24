@@ -31,19 +31,19 @@
        10 minutes, so bump it on each publish to make a normal reload fetch the new files. -->
   <link rel="stylesheet" href="css/base.css?v=202612191500">
   <link rel="stylesheet" href="themes/thanksgiving.css?v=202612191500">
-  <link rel="stylesheet" href="themes/christmas.css?v=202612191500">
-  <link rel="stylesheet" href="themes/festive.css?v=202612220200">
-  <link rel="stylesheet" href="themes/daniel.css?v=202612222240">
-  <link rel="stylesheet" href="css/app.css?v=202612191500">
-  <link rel="stylesheet" href="css/typing.css?v=202612191500">
-  <link rel="stylesheet" href="css/history.css?v=202612191500">
-  <link rel="stylesheet" href="css/keyboard.css?v=202612191500">
+  <link rel="stylesheet" href="themes/christmas.css?v=202612230330">
+  <link rel="stylesheet" href="themes/festive.css?v=202612230330">
+  <link rel="stylesheet" href="themes/daniel.css?v=202612230330">
+  <link rel="stylesheet" href="css/app.css?v=202612230330">
+  <link rel="stylesheet" href="css/typing.css?v=202612230330">
+  <link rel="stylesheet" href="css/history.css?v=202612230330">
+  <link rel="stylesheet" href="css/keyboard.css?v=202612230330">
   <link rel="stylesheet" href="css/sidebar.css?v=202612191500">
-  <link rel="stylesheet" href="css/course-map.css?v=202612191500">
-  <link rel="stylesheet" href="css/compact.css?v=202612191500">
-  <link rel="stylesheet" href="css/layouts.css?v=202612191500">
+  <link rel="stylesheet" href="css/course-map.css?v=202612230330">
+  <link rel="stylesheet" href="css/compact.css?v=202612230330">
+  <link rel="stylesheet" href="css/layouts.css?v=202612230330">
   <link rel="stylesheet" href="css/profiles.css?v=202612191500">
-  <link rel="stylesheet" href="css/today.css?v=202612191500">
+  <link rel="stylesheet" href="css/today.css?v=202612230330">
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true">
@@ -68,7 +68,6 @@
     <symbol id="i-layout-dock" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></symbol>
     <symbol id="i-layout-focus" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.3v.2"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.6 7.5h14.8M4.6 16.5h14.8"/></symbol>
     <symbol id="i-sun-min" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 5.5v1.3M12 17.2v1.3M5.5 12h1.3M17.2 12h1.3M7.4 7.4l.9.9M15.7 15.7l.9.9M7.4 16.6l.9-.9M15.7 8.3l.9-.9"/></symbol>
     <symbol id="i-sun-max" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
@@ -84,7 +83,8 @@
     <symbol id="i-volume-up" viewBox="0 0 24 24"><path d="M3.5 9.5h3.2L11 6v12l-4.3-3.5H3.5z" fill="currentColor" stroke="none"/><path d="M14.8 9.4a3.7 3.7 0 0 1 0 5.2M17.4 7a7.1 7.1 0 0 1 0 10M20 4.6a10.5 10.5 0 0 1 0 14.8"/></symbol>
   </svg>
 
-  <!-- Thanksgiving theme: outline shapes drifting behind the page, and string lights along the top and sides -->
+  <!-- Holiday themes: a doodle backdrop with drifting shapes behind the page, and string lights along the top and sides.
+       Block world shares the backdrop layer. -->
   <div class="festive-layer" aria-hidden="true">
     <i class="festive-bokeh" style="--x: 2vw; --y: 10vh; --size: 150px; --c: var(--bulb-1); --dx: 40px; --dy: 30px; --dur: 34s; --delay: -6s"></i>
     <i class="festive-bokeh" style="--x: 86vw; --y: 6vh; --size: 130px; --c: var(--bulb-3); --dx: -30px; --dy: 40px; --dur: 40s; --delay: -18s"></i>
@@ -98,7 +98,7 @@
     <i class="festive-bokeh" style="--x: 18vw; --y: 30vh; --size: 90px; --c: var(--bulb-3); --dx: 30px; --dy: 30px; --dur: 28s; --delay: -20s"></i>
     <script src="themes/thanksgiving-scene.js?v=202612191500"></script>
     <script src="themes/christmas-scene.js?v=202612191500"></script>
-    <script src="themes/daniel-scene.js?v=202612220220"></script>
+    <script src="themes/daniel-scene.js?v=202612230330"></script>
   </div>
   <div class="pixel-surprise" id="pixel-surprise" aria-hidden="true"></div>
   <div class="finger-check" id="finger-check" aria-hidden="true" hidden></div>
@@ -492,50 +492,46 @@
     </div>
   </main>
 
-  <!-- Code for the Code symbols focus. Each sample starts with "@@ <language> <title>". Leading spaces are
-       indentation, which fills in automatically while typing; every other character, and Return at each
-       line end, is typed. Keep lines under about 60 characters and the text plain ASCII. -->
-
-  <script src="data/code-samples.js?v=202612191500"></script>
+  <script src="data/code-samples.js?v=202612230330"></script>
   <script src="data/passages.js?v=202612191500"></script>
-  <script src="js/dom.js?v=202612191500"></script>
+  <script src="js/dom.js?v=202612230330"></script>
   <script src="js/random.js?v=202612191500"></script>
   <script src="js/tips.js?v=202612191500"></script>
-  <script src="js/content.js?v=202612191500"></script>
+  <script src="js/content.js?v=202612230330"></script>
   <script src="js/code.js?v=202612191500"></script>
-  <script src="js/courses.js?v=202612220200"></script>
-  <script src="js/settings.js?v=202612191900"></script>
-  <script src="js/timing.js?v=202612191500"></script>
+  <script src="js/courses.js?v=202612230330"></script>
+  <script src="js/settings.js?v=202612230330"></script>
+  <script src="js/timing.js?v=202612230330"></script>
   <script src="js/theme.js?v=202612191500"></script>
-  <script src="js/course-map.js?v=202612191500"></script>
-  <script src="js/history.js?v=202612191500"></script>
-  <script src="js/keyboard.js?v=202612191500"></script>
-  <script src="js/sound.js?v=202612191500"></script>
-  <script src="js/practice.js?v=202612192400"></script>
-  <script src="js/controls.js?v=202612191500"></script>
-  <script src="js/rounds.js?v=202612220200"></script>
-  <script src="js/results.js?v=202612192400"></script>
-  <script src="js/today.js?v=202612191500"></script>
+  <script src="js/course-map.js?v=202612230330"></script>
+  <script src="js/history.js?v=202612230330"></script>
+  <script src="js/keyboard.js?v=202612230330"></script>
+  <script src="js/sound.js?v=202612230330"></script>
+  <script src="js/practice.js?v=202612230330"></script>
+  <script src="js/controls.js?v=202612230330"></script>
+  <script src="js/rounds.js?v=202612230330"></script>
+  <script src="js/results.js?v=202612230330"></script>
+  <script src="js/today.js?v=202612230330"></script>
   <script src="js/typing.js?v=202612191500"></script>
-  <script src="themes/daniel.js?v=202612222240"></script>
-  <script src="themes/daniel-ender.js?v=202612220600"></script>
-  <script src="themes/daniel-ghast.js?v=202612191700"></script>
-  <script src="themes/daniel-creeper.js?v=202612191700"></script>
-  <script src="themes/daniel-ocelot.js?v=202612222230"></script>
-  <script src="themes/daniel-villagers.js?v=202612191500"></script>
-  <script src="themes/daniel-wolves.js?v=202612191700"></script>
-  <script src="themes/daniel-animals.js?v=202612222240"></script>
-  <script src="themes/daniel-sling.js?v=202612191500"></script>
-  <script src="themes/daniel-lava.js?v=202612191500"></script>
-  <script src="themes/daniel-blaze.js?v=202612191700"></script>
-  <script src="themes/daniel-dolphins.js?v=202612222230"></script>
-  <script src="themes/daniel-llamas.js?v=202612222230"></script>
-  <script src="themes/daniel-squid.js?v=202612222240"></script>
-  <script src="themes/daniel-banter.js?v=202612222230"></script>
+  <script src="themes/daniel.js?v=202612230330"></script>
+  <script src="themes/daniel-ender.js?v=202612230330"></script>
+  <script src="themes/daniel-ghast.js?v=202612230330"></script>
+  <script src="themes/daniel-creeper.js?v=202612230330"></script>
+  <script src="themes/daniel-ocelot.js?v=202612230330"></script>
+  <script src="themes/daniel-villagers.js?v=202612230330"></script>
+  <script src="themes/daniel-wolves.js?v=202612230330"></script>
+  <script src="themes/daniel-animals.js?v=202612230330"></script>
+  <script src="themes/daniel-sling.js?v=202612230330"></script>
+  <script src="themes/daniel-lava.js?v=202612230330"></script>
+  <script src="themes/daniel-blaze.js?v=202612230330"></script>
+  <script src="themes/daniel-dolphins.js?v=202612230330"></script>
+  <script src="themes/daniel-llamas.js?v=202612230330"></script>
+  <script src="themes/daniel-squid.js?v=202612230330"></script>
+  <script src="themes/daniel-banter.js?v=202612230330"></script>
   <script src="themes/clock.js?v=202612220220"></script>
-  <script src="themes/daniel-drift.js?v=202612222240"></script>
-  <script src="themes/daniel-walls.js?v=202612191600"></script>
-  <script src="js/menus.js?v=202612191500"></script>
-  <script src="js/main.js?v=202612191500"></script>
+  <script src="themes/daniel-drift.js?v=202612230330"></script>
+  <script src="themes/daniel-walls.js?v=202612230330"></script>
+  <script src="js/menus.js?v=202612230330"></script>
+  <script src="js/main.js?v=202612230330"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 // Block world's lava blocks: little walking cubes of lava with half-shut eyes and a smirk, and the smuggest things in
 // the game. Their sprite, a scene, the secret words LAVA and SMUG, corner lines and finger checks.
-// Loads after daniel-ender.js (addPixelSprite) and before daniel-banter.js.
+// Loads after daniel.js and before daniel-banter.js.
 
 addPixelSprite("lavaguy", { r: "#c0301a", o: "#ff7a1a", y: "#ffd23f", k: "#3a1206", w: "#fff4d0" }, [
   "rrrrrrrrrrrr", "royyoooyyoor", "rooyoooooyor", "rkkkkoookkkr", "rowkkooowkkr", "roooooooooor",
@@ -16,14 +16,8 @@ addPixelSprite("lavaguy", { r: "#c0301a", o: "#ff7a1a", y: "#ffd23f", k: "#3a120
 function smugLava(scale, { shades = false, crown = false, frame = ".3s" } = {}) {
   const wrap = element("div", "surprise-props");
   wrap.append(walker("lavaguy", scale, frame));
-  const prop = (sprite, x, y) => {
-    sprite.classList.add("surprise-prop");
-    sprite.style.left = `${x * scale}px`;
-    sprite.style.top = `${y * scale}px`;
-    wrap.append(sprite);
-  };
-  if (shades) prop(pixelSprite("shades", scale), 0, 3);
-  if (crown) prop(pixelSprite("crown", scale), 2.5, -5);
+  if (shades) addProp(wrap, pixelSprite("shades", scale), 0, 3 * scale);
+  if (crown) addProp(wrap, pixelSprite("crown", scale), 2.5 * scale, -5 * scale);
   return wrap;
 }
 
@@ -50,16 +44,15 @@ const lavaCheers = [
 
 // Three lava blocks strut along the ground, one at a time saying something unbearable, and leave a sizzle behind.
 surpriseScenes.lavasmug = () => {
-  const lines = lavaBrag.slice().sort(() => Math.random() - .5);
+  const lines = shuffle(lavaBrag);
   const strut = (scale, delay, line, at, options) => {
     const block = element("div");
-    const bubble = element("span", "surprise-bubble wrap surprise-timed", line);
-    bubble.style.cssText = `--say-at: ${at}s; --say-dur: 2.5s; --wrap: 230px${options.crown ? `; translate: -50% ${-8 - 5 * scale}px` : ""}`;
+    const bubble = timedLine(line, at, 2.5, 230);
+    if (options.crown) bubble.style.translate = `-50% ${-8 - 5 * scale}px`; // clear of the crown
     block.append(bubble, smugLava(scale, options));
     return surpriseRunner(block, { top: `calc(80vh - ${Math.round(14 * scale)}px)`, dur: 10, delay, leftward: true });
   };
-  const sizzle = element("div", "surprise-pop", pick(["SIZZLE.", "*SMUG GLOWING*", "TSSSS.", "YOU'RE WELCOME."]));
-  sizzle.style.cssText = "left: 50vw; top: 42vh; --pop-at: 8.4s";
+  const sizzle = popWord(pick(["SIZZLE.", "*SMUG GLOWING*", "TSSSS.", "YOU'RE WELCOME."]), "50vw", "42vh", 8.4);
   return [
     strut(5, 0, lines[0], .9, { shades: true, crown: chance(.4), frame: ".36s" }),
     strut(4, 1.3, lines[1], 3.4, { shades: chance(.5) }),
@@ -71,8 +64,7 @@ everydayScenes.push("lavasmug");
 funWords.lava = [["lavasmug"], "BOW TO THE LAVA."];
 funWords.smug = [["lavasmug"], "TOO HOT TO HANDLE."];
 secretCheers.push("BOW TO THE LAVA.", "TOO HOT TO HANDLE.");
-lavaBanter.forEach((line) => typoVisitors.push(["lava", line]));
-lavaCheers.forEach((line) => finishCheers.push(["lava", line]));
+addBanter("lava", lavaBanter, lavaCheers);
 
 // Same rules as every finger check: the brag is silly, the advice is real and matches the keyboard guide.
 fingerCast.lava = () => smugLava(4, { shades: true });
